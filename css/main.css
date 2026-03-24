@@ -1,0 +1,481 @@
+/* ══════════════════════════════════════════════
+   ABIX  ·  Money Tracker
+   Palette: Midnight Navy · Sapphire · Emerald · Rose
+   Concept: Clean banking dashboard — trusted, precise
+══════════════════════════════════════════════ */
+
+/* ══════════════════════════════════════════════════════════════
+   ABIX — THEMES
+   3 Dark: Midnight (default) · Obsidian · Forest
+   3 Light: Ivory · Arctic · Rose Gold
+══════════════════════════════════════════════════════════════ */
+
+/* ── SHARED constants ── */
+:root {
+  --font:      'Inter', sans-serif;
+  --mono:      'IBM Plex Mono', monospace;
+  --ease:      cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Semantic colors stay consistent across themes */
+  --income:    var(--emerald);
+  --expense:   var(--rose);
+  --transfer:  var(--amber);
+  --planned:   var(--amber);
+  --overdue:   var(--rose);
+  --danger:    var(--rose);
+  --accent2:   var(--emerald);
+  --accent3:   var(--amber);
+  --accent4:   var(--rose);
+  --accent:    var(--blue);
+
+  /* ── Spacing scale (4px grid) ── */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+
+  /* ── Typography scale ── */
+  --text-xxs:  9px;
+  --text-xs:  10px;
+  --text-sm:  11px;
+  --text-base: 12px;
+  --text-md:  13px;
+  --text-lg:  15px;
+  --text-xl:  18px;
+  --text-hero: 22px;
+
+  /* ── Font weights ── */
+  --fw-normal: 600;
+  --fw-bold:   700;
+  --fw-heavy:  800;
+
+  /* ── Border radius scale ── */
+  --radius:    14px;
+  --radius-sm: 10px;
+  --radius-xs:  8px;
+
+  /* ── Z-index scale ── */
+  --z-dropdown: 100;
+  --z-sticky:   200;
+  --z-modal:    500;
+  --z-overlay:  900;
+  --z-toast:   1000;
+
+  /* ── Animation ── */
+  --transition-bar: width .65s cubic-bezier(.4,0,.2,1);
+}
+
+/* ══ THEME 1 ── MIDNIGHT (Dark Navy) [DEFAULT] ══
+   Palette: Trust Blue · Growth Green · Alert Rose
+   Psychology: Security + Wealth + Clear alerts */
+html, html[data-theme="midnight"] {
+  --bg:         #0D1117;
+  --bg2:        #161B22;
+  --bg3:        #1C2230;
+  --card:       #1F2937;
+  --card2:      #243347;
+  --glass:      rgba(22,27,34,0.96);
+  --text:       #F1F5F9;
+  --text2:      #94A3B8;
+  --text3:      #475569;
+  --border:     rgba(255,255,255,0.07);
+  --border2:    rgba(255,255,255,0.13);
+  --shadow:     0 8px 40px rgba(0,0,0,0.7);
+  --shadow-sm:  0 2px 12px rgba(0,0,0,0.45);
+
+  /* PRIMARY: Trust Blue — security, professionalism (PayPal, major banks) */
+  /* Trust Blue — security, professionalism (PayPal, major banks) */
+  --blue:       #3B82F6;
+  --blue-l:     #60A5FA;
+  --blue-d:     #1D4ED8;
+  --blue-bg:    rgba(59,130,246,0.12);
+  --blue-glow:  rgba(59,130,246,0.30);
+
+  /* Growth Green — wealth, success, positive reinforcement */
+  --emerald:    #10B981;
+  --emerald-l:  #34D399;
+  --emerald-bg: rgba(16,185,129,0.12);
+
+  /* Rose Red — non-alarming expense alert (scannable, not stressful) */
+  --rose:       #E11D48;
+  --rose-l:     #F43F5E;
+  --rose-bg:    rgba(225,29,72,0.12);
+
+  /* Amber — budget limit warnings, approaching threshold */
+  --amber:      #F59E0B;
+  --amber-bg:   rgba(245,158,11,0.12);
+
+  /* Teal — transfers, category breakdowns, colorblind-safe */
+  --violet:     #14B8A6;
+  --violet-bg:  rgba(20,184,166,0.12);
+
+  --hero-grad:  linear-gradient(140deg, #1E3A8A 0%, #0F2040 55%, #070D1E 100%);
+  --hero-border: rgba(59,130,246,0.30);
+  --nav-bg:     rgba(13,17,23,0.98);
+  color-scheme: dark;
+}
+
+/* ══ THEME 2 ── OBSIDIAN (Dark Charcoal) ══ */
+html[data-theme="obsidian"] {
+  --bg:         #0F0F0F;
+  --bg2:        #161616;
+  --bg3:        #1C1C1C;
+  --card:       #222222;
+  --card2:      #272727;
+  --glass:      rgba(22,22,22,0.95);
+  --text:       #F0EDE8;
+  --text2:      #7A7570;
+  --text3:      #454240;
+  --border:     rgba(255,255,255,0.06);
+  --border2:    rgba(255,255,255,0.11);
+  --shadow:     0 8px 40px rgba(0,0,0,0.7);
+  --shadow-sm:  0 2px 12px rgba(0,0,0,0.5);
+
+  --blue:       #E8A835;
+  --blue-l:     #F0C060;
+  --blue-d:     #B8820A;
+  --blue-bg:    rgba(232,168,53,0.10);
+  --blue-glow:  rgba(232,168,53,0.22);
+
+  --emerald:    #5CB85C;
+  --emerald-l:  #7DD47D;
+  --emerald-bg: rgba(92,184,92,0.10);
+
+  --rose:       #E85454;
+  --rose-l:     #F07A7A;
+  --rose-bg:    rgba(232,84,84,0.10);
+
+  --amber:      #E8A835;
+  --amber-bg:   rgba(232,168,53,0.10);
+
+  --violet:     #CC88EE;
+  --violet-bg:  rgba(204,136,238,0.10);
+
+  --hero-grad:  linear-gradient(140deg, #2A2010 0%, #1A1408 55%, #0E0C06 100%);
+  --hero-border: rgba(232,168,53,0.25);
+  --nav-bg:     rgba(15,15,15,0.97);
+  color-scheme: dark;
+}
+
+/* ══ THEME 3 ── FOREST (Dark Green) ══ */
+html[data-theme="forest"] {
+  --bg:         #0A110D;
+  --bg2:        #0F1912;
+  --bg3:        #152018;
+  --card:       #1A2820;
+  --card2:      #1E2D24;
+  --glass:      rgba(15,25,18,0.95);
+  --text:       #E2EFEA;
+  --text2:      #6E9080;
+  --text3:      #3A5045;
+  --border:     rgba(255,255,255,0.06);
+  --border2:    rgba(255,255,255,0.11);
+  --shadow:     0 8px 40px rgba(0,0,0,0.6);
+  --shadow-sm:  0 2px 12px rgba(0,0,0,0.4);
+
+  --blue:       #3DD68C;
+  --blue-l:     #66E4A8;
+  --blue-d:     #20A860;
+  --blue-bg:    rgba(61,214,140,0.10);
+  --blue-glow:  rgba(61,214,140,0.22);
+
+  --emerald:    #3DD68C;
+  --emerald-l:  #66E4A8;
+  --emerald-bg: rgba(61,214,140,0.10);
+
+  --rose:       #FF6B6B;
+  --rose-l:     #FF9090;
+  --rose-bg:    rgba(255,107,107,0.10);
+
+  --amber:      #FFD166;
+  --amber-bg:   rgba(255,209,102,0.10);
+
+  --violet:     #A9C4FF;
+  --violet-bg:  rgba(169,196,255,0.10);
+
+  --hero-grad:  linear-gradient(140deg, #0D3020 0%, #071A10 55%, #030D07 100%);
+  --hero-border: rgba(61,214,140,0.25);
+  --nav-bg:     rgba(10,17,13,0.97);
+  color-scheme: dark;
+}
+
+/* ══ THEME 4 ── IVORY (Light Clean) ══
+   Palette: Classic fintech — Blue trust, Green wealth, Rose alerts
+   Excellent contrast ratios (>4.5:1) for accessibility */
+html[data-theme="ivory"] {
+  --bg:         #F8FAFC;
+  --bg2:        #FFFFFF;
+  --bg3:        #EEF2F7;
+  --card:       #FFFFFF;
+  --card2:      #F1F5FB;
+  --glass:      rgba(255,255,255,0.97);
+  --text:       #0F172A;
+  --text2:      #475569;
+  --text3:      #94A3B8;
+  --border:     rgba(15,23,42,0.08);
+  --border2:    rgba(15,23,42,0.14);
+  --shadow:     0 4px 24px rgba(15,23,42,0.08);
+  --shadow-sm:  0 2px 8px rgba(15,23,42,0.06);
+
+  /* Trust Blue — same psychology, light-mode contrast */
+  --blue:       #1D4ED8;
+  --blue-l:     #3B82F6;
+  --blue-d:     #1E3A8A;
+  --blue-bg:    rgba(29,78,216,0.07);
+  --blue-glow:  rgba(29,78,216,0.16);
+
+  /* Growth Green */
+  --emerald:    #059669;
+  --emerald-l:  #10B981;
+  --emerald-bg: rgba(5,150,105,0.07);
+
+  /* Rose Red — non-alarming expense indicator */
+  /* Rose Red — non-alarming expense, accessibility contrast >4.5:1 */
+  --rose:       #E11D48;
+  --rose-l:     #F43F5E;
+  --rose-bg:    rgba(225,29,72,0.08);
+
+  /* Amber alerts */
+  --amber:      #D97706;
+  --amber-bg:   rgba(217,119,6,0.07);
+
+  /* Category Teal */
+  --violet:     #0D9488;
+  --violet-bg:  rgba(13,148,136,0.07);
+
+  --hero-grad:  linear-gradient(140deg, #1E3A8A 0%, #1D4ED8 55%, #2563EB 100%);
+  --hero-border: rgba(29,78,216,0.25);
+  --nav-bg:     rgba(248,250,252,0.98);
+  color-scheme: light;
+}
+
+/* ══ THEME 5 ── ARCTIC (Light Blue-Gray) ══ */
+html[data-theme="arctic"] {
+  --bg:         #EFF3FA;
+  --bg2:        #FFFFFF;
+  --bg3:        #E3E9F5;
+  --card:       #FFFFFF;
+  --card2:      #F0F4FC;
+  --glass:      rgba(255,255,255,0.97);
+  --text:       #0D1830;
+  --text2:      #3D5278;
+  --text3:      #8FA0C0;
+  --border:     rgba(61,82,120,0.10);
+  --border2:    rgba(61,82,120,0.16);
+  --shadow:     0 4px 24px rgba(13,24,48,0.10);
+  --shadow-sm:  0 2px 8px rgba(13,24,48,0.07);
+
+  --blue:       #0070F3;
+  --blue-l:     #3388FF;
+  --blue-d:     #004EC4;
+  --blue-bg:    rgba(0,112,243,0.08);
+  --blue-glow:  rgba(0,112,243,0.18);
+
+  --emerald:    #00A86B;
+  --emerald-l:  #00C880;
+  --emerald-bg: rgba(0,168,107,0.08);
+
+  --rose:       #E0174E;
+  --rose-l:     #F54A72;
+  --rose-bg:    rgba(224,23,78,0.08);
+
+  --amber:      #E07B00;
+  --amber-bg:   rgba(224,123,0,0.08);
+
+  --violet:     #6B3FCC;
+  --violet-bg:  rgba(107,63,204,0.08);
+
+  --hero-grad:  linear-gradient(140deg, #0044AA 0%, #002266 55%, #00133D 100%);
+  --hero-border: rgba(0,112,243,0.22);
+  --nav-bg:     rgba(239,243,250,0.98);
+  color-scheme: light;
+}
+
+/* ══ THEME 6 ── ROSE GOLD (Light Warm) ══ */
+html[data-theme="rose-gold"] {
+  --bg:         #FAF5F5;
+  --bg2:        #FFFFFF;
+  --bg3:        #F5EDED;
+  --card:       #FFFFFF;
+  --card2:      #FDF8F8;
+  --glass:      rgba(255,255,255,0.97);
+  --text:       #1A0A0A;
+  --text2:      #664444;
+  --text3:      #B89090;
+  --border:     rgba(180,80,80,0.09);
+  --border2:    rgba(180,80,80,0.15);
+  --shadow:     0 4px 24px rgba(80,20,20,0.10);
+  --shadow-sm:  0 2px 8px rgba(80,20,20,0.07);
+
+  --blue:       #C0604A;
+  --blue-l:     #D97A65;
+  --blue-d:     #9A3C2A;
+  --blue-bg:    rgba(192,96,74,0.08);
+  --blue-glow:  rgba(192,96,74,0.18);
+
+  --emerald:    #2E8B5A;
+  --emerald-l:  #3DAA72;
+  --emerald-bg: rgba(46,139,90,0.08);
+
+  --rose:       #C0182A;
+  --rose-l:     #E03244;
+  --rose-bg:    rgba(192,24,42,0.08);
+
+  --amber:      #B86B20;
+  --amber-bg:   rgba(184,107,32,0.08);
+
+  --violet:     #8855AA;
+  --violet-bg:  rgba(136,85,170,0.08);
+
+  --hero-grad:  linear-gradient(140deg, #8B3030 0%, #5A1A1A 55%, #300808 100%);
+  --hero-border: rgba(192,96,74,0.25);
+  --nav-bg:     rgba(250,245,245,0.98);
+  color-scheme: light;
+}
+
+
+/* ══ THEME 7 ── GITHUB DARK (Official GitHub palette) ══
+   Source: github.com/primer/primitives
+   Canvas: #0d1117 · Border: #30363d · Accent: #58a6ff
+   Green: #3fb950 · Red: #f85149 · Amber: #d29922 · Purple: #a371f7 */
+html[data-theme="github"] {
+  --bg:         #0d1117;
+  --bg2:        #161b22;
+  --bg3:        #21262d;
+  --card:       #161b22;
+  --card2:      #1c2128;
+  --glass:      rgba(22,27,34,0.97);
+
+  --text:       #e6edf3;
+  --text2:      #8b949e;
+  --text3:      #6e7681;
+
+  --border:     rgba(48,54,61,0.9);
+  --border2:    rgba(56,64,72,0.9);
+
+  --shadow:     0 8px 40px rgba(1,4,9,0.8);
+  --shadow-sm:  0 2px 12px rgba(1,4,9,0.5);
+
+  /* GitHub blue — links, primary actions */
+  --blue:       #58a6ff;
+  --blue-l:     #79c0ff;
+  --blue-d:     #388bfd;
+  --blue-bg:    rgba(88,166,255,0.10);
+  --blue-glow:  rgba(88,166,255,0.22);
+
+  /* GitHub green — muted sage green, easy on dark bg */
+  --emerald:    #7ee8a2;
+  --emerald-l:  #a8f0be;
+  --emerald-bg: rgba(126,232,162,0.08);
+
+  /* GitHub red — soft coral, not harsh on dark */
+  --rose:       #f0837c;
+  --rose-l:     #f8a8a2;
+  --rose-bg:    rgba(240,131,124,0.08);
+
+  /* GitHub amber — warm muted gold */
+  --amber:      #e3b341;
+  --amber-bg:   rgba(227,179,65,0.09);
+
+  /* GitHub purple — soft lavender */
+  --violet:     #bc8cfa;
+  --violet-bg:  rgba(188,140,250,0.09);
+
+  --hero-grad:  linear-gradient(140deg, #0d419d 0%, #0d1117 55%, #010409 100%);
+  --hero-border: rgba(88,166,255,0.25);
+  --nav-bg:     rgba(13,17,23,0.98);
+
+  color-scheme: dark;
+}
+
+/* ── GitHub Dark: specific overrides ── */
+html[data-theme="github"] .header {
+  background: #010409;
+  border-bottom: 1px solid #30363d;
+}
+html[data-theme="github"] .app-nav {
+  background: #010409;
+  border-top: 1px solid #30363d;
+}
+html[data-theme="github"] .modal {
+  background: #161b22;
+  border: 1px solid #30363d;
+}
+html[data-theme="github"] .form-input {
+  background: #0d1117;
+  border: 1px solid #30363d;
+  color: #e6edf3;
+}
+html[data-theme="github"] .form-input:focus {
+  border-color: #58a6ff;
+  box-shadow: 0 0 0 3px rgba(88,166,255,0.15);
+}
+html[data-theme="github"] .btn-primary {
+  background: #238636;
+  border: 1px solid #2ea043;
+  color: #fff;
+}
+html[data-theme="github"] .btn-primary:active {
+  background: #1a7f37;
+}
+html[data-theme="github"] .card {
+  background: #161b22;
+  border: 1px solid #30363d;
+}
+html[data-theme="github"] .toast {
+  background: #161b22;
+  border: 1px solid #30363d;
+}
+
+/* ── Adapt nav/header for light themes ── */
+html[data-theme="ivory"] .app-nav,
+html[data-theme="arctic"] .app-nav,
+html[data-theme="rose-gold"] .app-nav { background: var(--nav-bg); border-top: 1px solid var(--border2); }
+html[data-theme="ivory"] .header,
+html[data-theme="arctic"] .header,
+html[data-theme="rose-gold"] .header { background: var(--bg); }
+
+/* ── Hero card uses theme gradient ── */
+.home-balance-card,
+.home-card { background: var(--hero-grad) !important; border-color: var(--hero-border) !important; }
+.cf-header { background: var(--hero-grad) !important; border-color: var(--hero-border) !important; }
+
+/* ── Light-mode chart axes readability ── */
+html[data-theme="ivory"] .tx-group-date,
+html[data-theme="arctic"] .tx-group-date,
+html[data-theme="rose-gold"] .tx-group-date { background: var(--bg); }
+
+/* ── light-mode modal ── */
+html[data-theme="ivory"] .modal,
+html[data-theme="arctic"] .modal,
+html[data-theme="rose-gold"] .modal { background: var(--bg2); }
+
+/* ── form-input light ── */
+html[data-theme="ivory"] .form-input,
+html[data-theme="arctic"] .form-input,
+html[data-theme="rose-gold"] .form-input { background: var(--bg3); color: var(--text); }
+
+/* backward compat: html.light maps to ivory */
+html.light {
+  --bg:    #F8FAFC; --bg2: #FFFFFF; --bg3: #EEF2F7;
+  --card:  #FFFFFF; --card2: #F1F5FB;
+  --text:  #0F172A; --text2: #475569; --text3: #94A3B8;
+  --border: rgba(15,23,42,0.08); --border2: rgba(15,23,42,0.14);
+  --blue:  #1D4ED8; --blue-l: #3B82F6; --blue-d: #1E3A8A;
+  --blue-bg: rgba(29,78,216,0.07); --blue-glow: rgba(29,78,216,0.16);
+  --emerald: #059669; --emerald-l: #10B981; --emerald-bg: rgba(5,150,105,0.07);
+  --rose: #E11D48; --rose-l: #F43F5E; --rose-bg: rgba(225,29,72,0.08);
+  --amber: #D97706; --amber-bg: rgba(217,119,6,0.07);
+  --violet: #0D9488; --violet-bg: rgba(13,148,136,0.07);
+  --shadow: 0 4px 24px rgba(15,23,42,0.08); --shadow-sm: 0 2px 8px rgba(15,23,42,0.06);
+  --hero-grad: linear-gradient(140deg,#1E3A8A 0%,#1D4ED8 55%,#2563EB 100%);
+  --hero-border: rgba(29,78,216,0.25); --nav-bg: rgba(248,250,252,0.98);
+  color-scheme: light;
+}
+html.light .app-nav { background: var(--nav-bg); border-top: 1px solid var(--border2); }
+html.light .header { background: var(--bg); }
+html.light .modal { background: var(--bg2); }
+html.light .form-input { background: var(--bg3); color: var(--text); }
+html.light .tx-group-date { background: var(--bg); }
