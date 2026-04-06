@@ -174,7 +174,7 @@ function showPayablesTab(tab,btn){
   if(sb) sb.style.display = tab==='active' ? 'flex' : 'none';
   // Reset search/filter when switching tabs
   if(tab!=='active'){ window._pySearch=''; window._pyFilter='all'; }
-  if(tab!=='history'){ window._pyHistorySearch=''; window._pyHistoryFilter='unpaid'; _pyHistoryPage=0; }
+  if(tab!=='history'){ window._pyHistorySearch=''; window._pyHistoryFilter='unpaid'; _pyHistoryPage=0; if(_pyHistObserver){_pyHistObserver.disconnect();_pyHistObserver=null;} }
   if(tab!=='paid') _pyPaidOffPage=0;
   renderPayables();
 }

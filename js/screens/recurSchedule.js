@@ -154,6 +154,7 @@ function renderRcDetail(){
   const missedCount  = schedule.filter(s => s.status==='missed').length;
   const upcomingCount= schedule.filter(s => s.status==='upcoming'||s.status==='current').length;
   const isPaused = r.status === 'paused';
+  const isCompleted = r.status === 'completed'; // ADDED
   const isExpense = r.type === 'expense';
   const amtColor    = isExpense ? 'var(--rose)' : 'var(--emerald)';
   const amtSign     = isExpense ? '−' : '+';
@@ -174,7 +175,7 @@ function renderRcDetail(){
   payBtn.style.background = '#22c55e';
   payBtn.style.marginBottom = '0';
   const isStopped = r.status === 'stopped';
-  payBtn.style.display = (isPaused || isStopped) ? 'none' : 'flex';
+  payBtn.style.display = (isPaused || isStopped || isCompleted) ? 'none' : 'flex'; // CHANGED
   payBtn.onclick = function(){ openRecurPay(id); };
 
   // Hero
@@ -229,7 +230,9 @@ function renderRcDetail(){
             <span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--text3);font-weight:600">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5"/></svg> ${_freqLine}
             </span>
-            ${isStopped
+            ${isCompleted
+              ? `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--emerald);background:var(--emerald-bg);border-radius:99px;padding:2px 7px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg> Completed</span>`
+              : isStopped
               ? `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--rose);background:var(--rose-bg);border-radius:99px;padding:2px 7px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.25 7.5A2.25 2.25 0 0 1 7.5 5.25h9a2.25 2.25 0 0 1 2.25 2.25v9a2.25 2.25 0 0 1-2.25 2.25h-9a2.25 2.25 0 0 1-2.25-2.25v-9Z"/></svg> Stopped</span>`
               : isPaused
               ? `<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--amber);background:var(--amber-bg);border-radius:99px;padding:2px 7px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 5.25v13.5m-7.5-13.5v13.5"/></svg> Paused</span>`
@@ -273,6 +276,7 @@ function renderRcDetailPanel(){
   const panel = document.getElementById('rc-detail-panel'); if(!panel) return;
   const isPaused  = r.status === 'paused';
   const isStopped = r.status === 'stopped';
+  const isCompleted = r.status === 'completed'; // ADDED
   const isExpense = r.type === 'expense';
   const amtColor = isExpense ? 'var(--rose)' : 'var(--emerald)';
   const amtSign  = isExpense ? '−' : '+';
@@ -406,10 +410,12 @@ function renderRcDetailPanel(){
     </div>`;
 
     // Grayed overlay when paused/stopped — content visible but not actionable
-    const schedOverlay = (isPaused || isStopped)
+    const schedOverlay = (isPaused || isStopped || isCompleted) // CHANGED
       ? `<div style="position:absolute;inset:0;background:rgba(var(--bg-rgb,248,250,252),.55);backdrop-filter:blur(1px);z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:40px;pointer-events:none">
            <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 16px;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--text3);box-shadow:0 2px 8px rgba(0,0,0,.08)">
-             ${isStopped
+             ${isCompleted
+               ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg> <span style="color:var(--emerald)">All payments completed — schedule is read-only</span>'
+               : isStopped
                ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.25 7.5A2.25 2.25 0 0 1 7.5 5.25h9a2.25 2.25 0 0 1 2.25 2.25v9a2.25 2.25 0 0 1-2.25 2.25h-9a2.25 2.25 0 0 1-2.25-2.25v-9Z"/></svg> Record stopped — schedule is read-only'
                : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 5.25v13.5m-7.5-13.5v13.5"/></svg> Record paused — schedule is read-only'}
            </div>
@@ -419,7 +425,7 @@ function renderRcDetailPanel(){
     panel.innerHTML = `
       <div style="position:relative">
         ${subTabs}
-        <div class="rc-sched-card-list" style="${(isPaused||isStopped)?'opacity:.45;pointer-events:none;user-select:none':''}">
+        <div class="rc-sched-card-list" style="${(isPaused||isStopped||isCompleted)?'opacity:.45;pointer-events:none;user-select:none':''}"> 
           ${buildRows(activeList, curPage)}
         </div>
         ${appliedItems.length ? `<div style="font-size:10px;color:var(--text3);text-align:center;padding:12px 14px;font-weight:600">${appliedItems.length} applied occurrence${appliedItems.length>1?'s':''} not shown — see History tab</div>` : ''}
@@ -440,11 +446,16 @@ function renderRcDetailPanel(){
         <div class="rc-info-row"><span class="rc-info-label">Account</span><span class="rc-info-value">${acc ? acc.name : '—'}</span></div>
         <div class="rc-info-row"><span class="rc-info-label">Start Date</span><span class="rc-info-value">${r.startDate ? fmtDate(r.startDate) : '—'}</span></div>
         <div class="rc-info-row"><span class="rc-info-label">End Date</span><span class="rc-info-value">${r.endDate ? fmtDate(r.endDate) : 'No end date'}</span></div>
-        <div class="rc-info-row"><span class="rc-info-label">Status</span><span class="rc-info-value" style="display:inline-flex;align-items:center;gap:5px">${isPaused?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 5.25v13.5m-7.5-13.5v13.5"/></svg> Paused':'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg> Active'}</span></div>
+        <div class="rc-info-row"><span class="rc-info-label">Status</span><span class="rc-info-value" style="display:inline-flex;align-items:center;gap:5px">${isCompleted?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg> <span style=\"color:var(--emerald)\">Completed</span>':isPaused?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15.75 5.25v13.5m-7.5-13.5v13.5"/></svg> Paused':isStopped?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.25 7.5A2.25 2.25 0 0 1 7.5 5.25h9a2.25 2.25 0 0 1 2.25 2.25v9a2.25 2.25 0 0 1-2.25 2.25h-9a2.25 2.25 0 0 1-2.25-2.25v-9Z"/></svg> Stopped':'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg> Active'}</span></div>
         ${r.desc ? `<div class="rc-info-row"><span class="rc-info-label">Notes</span><span class="rc-info-value" style="max-width:60%;text-align:right">${esc(r.desc)}</span></div>` : ''}
       </div>
       <div style="display:flex;gap:8px;padding:14px 14px 0">
-        ${isStopped
+        ${isCompleted
+          ? `<div style="flex:1;padding:12px 14px;border-radius:12px;background:var(--emerald-bg);border:1px solid rgba(16,185,129,.2);display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:700;color:var(--emerald)">
+               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+               All payments completed${r.completedAt ? ' · ' + fmtDate(r.completedAt) : ''}
+             </div>`
+          : isStopped
           ? `<!-- Stopped: Resume only -->
              <button onclick="toggleRecurPause('${r.id}');renderRcDetail();" style="flex:1;padding:11px;border-radius:12px;border:none;background:#22c55e;color:#fff;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347c-.75.412-1.667-.13-1.667-.986V5.653Z"/></svg> Resume
@@ -575,35 +586,79 @@ function renderRcDetailPanel(){
 function openPayPayable(id){
   const py=db.payables.find(p=>p.id===id);if(!py)return;
   payingPayableId=id;
-  const tc=PAYABLE_COLORS[py.type]||'var(--text)';
+  const tc=_pyTypeColor(py.type);
+  const pct=py.totalAmount>0?Math.min(100,((py.paidAmount||0)/py.totalAmount)*100):0;
+  const barColor=pct>=80?'var(--emerald)':pct>=40?'var(--amber)':tc;
   const nextSched=generatePayableSchedule(py).find(s=>s.status==='overdue'||s.status==='current'||s.status==='upcoming');
+  const typeLbl=(PAYABLE_TYPES[py.type]||'').split(' ').slice(1).join(' ');
+  const isOverdue=nextSched&&nextSched.status==='overdue';
+  const duePill=nextSched
+    ?'<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:9px;font-weight:800;background:'+(isOverdue?'var(--rose-bg)':'var(--amber-bg)')+';color:'+(isOverdue?'var(--rose)':'var(--amber)')+';border:1px solid '+(isOverdue?'rgba(225,29,72,.25)':'rgba(245,158,11,.25)')+'">'
+      +'<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5"/></svg>'
+      +(isOverdue?'Overdue':'Next due: '+fmtDate(nextSched.date))+'</span>'
+    :'';
+
   document.getElementById('pay-payable-detail').innerHTML=
-    '<div style="background:linear-gradient(135deg,var(--bg3) 0%,var(--card) 100%);border:1px solid var(--border2);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px">'+
-    '<div style="position:relative;width:52px;height:52px;flex-shrink:0">'+_pyDonutSVG(py.totalAmount>0?Math.min(100,((py.paidAmount||0)/py.totalAmount)*100):0,tc)+
-    '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:800;color:'+tc+'">'+
-    (py.totalAmount>0?Math.min(100,((py.paidAmount||0)/py.totalAmount)*100).toFixed(0):'0')+'%</div></div>'+
-    '<div style="flex:1"><div style="font-size:14px;font-weight:800;letter-spacing:-.2px">'+py.name+'</div>'+
-    '<div style="font-family:var(--mono);font-size:16px;font-weight:800;color:'+tc+';margin-top:2px">'+fmt(py.remaining||0)+' <span style="font-size:10px;font-weight:600;color:var(--text3)">remaining</span></div>'+
-    (nextSched?'<div style="font-size:10px;color:var(--amber);margin-top:3px;font-weight:600">📅 Next due: '+fmtDate(nextSched.date)+'</div>':'')+
-    '</div></div>';
+    '<div style="background:var(--card);border:1px solid var(--border);border-left:4px solid '+tc+';border-radius:14px;padding:13px 14px">'+
+      // Row 1: type badge + donut ring + name + due pill
+      '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">'+
+        '<div style="position:relative;width:48px;height:48px;flex-shrink:0">'+
+          _pyDonutSVG(pct,tc)+
+          '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;font-weight:800;color:'+tc+'">'+pct.toFixed(0)+'%</div>'+
+        '</div>'+
+        '<div style="flex:1;min-width:0">'+
+          '<div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:3px">'+typeLbl+'</div>'+
+          '<div style="font-size:14px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(py.name)+'</div>'+
+        '</div>'+
+        '<div style="flex-shrink:0">'+duePill+'</div>'+
+      '</div>'+
+      // Row 2: remaining amount hero
+      '<div style="font-family:var(--font);font-size:22px;font-weight:800;letter-spacing:-1px;color:'+tc+';line-height:1;margin-bottom:2px">'+fmt(py.remaining||0)+'</div>'+
+      '<div style="font-size:10px;color:var(--text3);margin-bottom:8px">of '+fmt(py.totalAmount)+' total</div>'+
+      // Row 3: progress bar
+      '<div style="height:5px;background:var(--bg3);border-radius:99px;overflow:hidden">'+
+        '<div style="height:100%;width:'+pct.toFixed(1)+'%;background:'+barColor+';border-radius:99px;transition:width .6s cubic-bezier(.22,.61,.36,1)"></div>'+
+      '</div>'+
+    '</div>';
+
+  // Animate donut ring
+  if(typeof _pyRunAnimations==='function') setTimeout(_pyRunAnimations,50);
   // Reset months
   document.getElementById('pay-months').value='1';
   document.getElementById('pay-months-note').style.display='none';
   document.querySelectorAll('#modal-pay-payable .planned-btn').forEach(b=>b.classList.remove('confirm'));
-  // Show multi-month advance selector for any debt with a fixed monthly payment.
-  // Only hide it if singleMonthOnly:true AND no fixed monthly payment is set (truly variable).
   const monthsGroup=document.getElementById('pay-months-group');
   if(monthsGroup){
     const isVariable = py.singleMonthOnly && !(py.monthlyPayment > 0);
     monthsGroup.style.display = isVariable ? 'none' : '';
   }
-  document.getElementById('pay-amount').value=py.monthlyPayment||'';
+  // Set amount via calc target (readonly field)
+  const payAmtEl=document.getElementById('pay-amount');
+  if(payAmtEl) payAmtEl.value=py.monthlyPayment>0?py.monthlyPayment:'';
   document.getElementById('pay-date').value=today();
   document.getElementById('pay-ref').value='';
   document.getElementById('pay-tx-fee').value='';
   document.getElementById('pay-balance-warning').style.display='none';
-  const opts=db.accounts.map(a=>`<option value="${a.id}"${a.id===py.linkedAccount?' selected':''}>${ACC_ICONS[a.type]} ${esc(a.name)} (${fmt(a.balance)})</option>`).join('')||'<option value="">No accounts</option>';
-  document.getElementById('pay-from-account').innerHTML=opts;
+
+  // ── Account card swiper (matches tx/planned/recurPay pattern) ────────────────
+  const scroller=document.getElementById('pay-acc-scroller');
+  const hiddenSel=document.getElementById('pay-from-account');
+  if(scroller && db.accounts.length){
+    const selId=py.linkedAccount||(db.accounts[0]?.id||'');
+    if(hiddenSel){ hiddenSel.innerHTML=db.accounts.map(a=>`<option value="${a.id}"${a.id===selId?' selected':''}>${esc(a.name)}</option>`).join(''); hiddenSel.value=selId; }
+    scroller.innerHTML=db.accounts.map(a=>{
+      const grad=getCardGradient(a.color||'#7c83fd');
+      const typeLabel=a.type==='ewallet'?'E-Wallet':a.type==='bank'?'Bank':'Cash';
+      return `<div class="tx-acc-mini-card${a.id===selId?' selected':''}" style="background:linear-gradient(${grad})" data-acc-id="${a.id}" onclick="_payPayableSelectAcc('${a.id}',this)">
+        <div class="tx-acc-mini-card-check"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:4px"><span style="opacity:.75">${accIconSvg(a.type,'rgba(255,255,255,.8)',16)}</span><span class="tx-acc-mini-type">${typeLabel}</span></div>
+        <div><div class="tx-acc-mini-name">${esc(a.name)}</div><div class="tx-acc-mini-bal">${fmt(a.balance)}</div></div>
+        <div class="tx-acc-mini-bar"></div>
+      </div>`;
+    }).join('');
+  }
+
+  _pyUpdateRemainingPreview();
   openModal('modal-pay-payable');
 }
 
@@ -629,27 +684,63 @@ function setPayMonths(months, btn){
     }
     const afterDate=new Date(nextDue.getFullYear(),nextDue.getMonth()+months,py.dueDay);
     noteEl.style.display='block';
-    noteEl.innerHTML=`📅 Paying ${months} month${months>1?'s':''} in advance.<br><strong>Waived:</strong> ${waiveDates.join(', ')}<br><strong>Next due:</strong> ${afterDate.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}`;
+    const waiveChips=waiveDates.map(d=>'<span style="display:inline-block;padding:2px 7px;border-radius:5px;background:var(--bg2);border:1px solid var(--border);font-size:10px;font-weight:600;margin:2px 2px 0 0">'+d+'</span>').join('');
+    const nextStr=afterDate.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+    noteEl.innerHTML=
+      '<div style="display:flex;align-items:flex-start;gap:8px">'+
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5"/></svg>'+
+        '<div style="flex:1">'+
+          '<div style="font-size:11px;font-weight:700;color:var(--blue);margin-bottom:5px">Paying '+months+' month'+(months>1?'s':'')+' in advance</div>'+
+          '<div style="font-size:10px;color:var(--text3);margin-bottom:4px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">Waived payments</div>'+
+          '<div style="margin-bottom:8px">'+waiveChips+'</div>'+
+          '<div style="display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;background:var(--emerald-bg);border:1px solid rgba(16,185,129,.2)">'+
+            '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg>'+
+            '<span style="font-size:11px;font-weight:700;color:var(--emerald)">Next due: '+nextStr+'</span>'+
+          '</div>'+
+        '</div>'+
+      '</div>';
   } else {
     noteEl.style.display='none';
   }
   checkPayableWarning();
 }
+function _payPayableSelectAcc(id, card){
+  if(navigator.vibrate) navigator.vibrate(6);
+  const sel=document.getElementById('pay-from-account');
+  if(sel) sel.value=id;
+  document.querySelectorAll('#pay-acc-scroller .tx-acc-mini-card').forEach(c=>c.classList.toggle('selected',c.dataset.accId===id));
+  checkPayableWarning();
+}
+
+function _pyUpdateRemainingPreview(){
+  const py=db.payables.find(p=>p.id===payingPayableId); if(!py) return;
+  const amount=parseFloat(document.getElementById('pay-amount')?.value)||0;
+  const preview=document.getElementById('pay-remaining-preview');
+  const valEl=document.getElementById('pay-remaining-val');
+  if(!preview||!valEl) return;
+  if(amount>0){
+    const after=Math.max(0,(py.remaining||0)-amount);
+    preview.style.display='flex';
+    valEl.textContent=fmt(after);
+    valEl.style.color=after===0?'var(--emerald)':'var(--rose)';
+  } else {
+    preview.style.display='none';
+  }
+}
+
 function checkPayableWarning(){
   const py=db.payables.find(p=>p.id===payingPayableId);if(!py)return;
   const amount=parseFloat(document.getElementById('pay-amount').value)||0;
   const txFee=parseFloat(document.getElementById('pay-tx-fee').value)||0;
   const totalOut=amount+txFee;
   const wEl=document.getElementById('pay-balance-warning');
-  // Check overpayment (fee doesn't count toward payable balance)
-  // Round both sides to 2dp to avoid floating point false positives on final payment
+  _pyUpdateRemainingPreview();
   const roundedAmount=Math.round(amount*100)/100;
   const roundedRemaining=Math.round((py.remaining||0)*100)/100;
   if(!py.allowOverpay&&roundedAmount>roundedRemaining){
     wEl.style.display='block';wEl.textContent=`⚠️ Payment of ${fmt(amount)} exceeds remaining balance of ${fmt(py.remaining)}. Overpayment is not allowed for this payable.`;
     return;
   }
-  // Check account balance (amount + fee)
   const accId=document.getElementById('pay-from-account').value;
   const acc=db.accounts.find(a=>a.id===accId);
   if(acc&&totalOut>acc.balance){
@@ -657,6 +748,8 @@ function checkPayableWarning(){
     wEl.textContent=txFee>0
       ?`⚠️ Insufficient balance! ${esc(acc.name)} has ${fmt(acc.balance)} but total (payment ${fmt(amount)} + fee ${fmt(txFee)}) is ${fmt(totalOut)}.`
       :`⚠️ Insufficient account balance! ${esc(acc.name)} has ${fmt(acc.balance)}.`;
+    const hero=document.getElementById('pay-amount-hero');
+    if(hero){hero.classList.remove('shake-error');void hero.offsetWidth;hero.classList.add('shake-error');}
   } else wEl.style.display='none';
 }
 function executePayPayable(){
@@ -666,7 +759,11 @@ function executePayPayable(){
   const payDate=document.getElementById('pay-date').value||today();
   const ref=document.getElementById('pay-ref').value.trim();
   const txFee=parseFloat(document.getElementById('pay-tx-fee').value)||0;
-  const months=parseInt(document.getElementById('pay-months').value)||1;
+  let months=parseInt(document.getElementById('pay-months').value)||1;
+  const _baseMonthly = py.monthlyPayment || 0;
+  if (_baseMonthly > 0 && Math.abs(amount - _baseMonthly * months) > 0.01) {
+    months = Math.max(1, Math.floor(amount / _baseMonthly));
+  }
   if(amount<=0){showToast('Please enter a valid amount','error');return;}
   // Validations
   if(!py.allowOverpay&&Math.round(amount*100)/100>Math.round((py.remaining||0)*100)/100){showToast(`❌ Cannot overpay! Remaining: ${fmt(py.remaining)}`,'error');return;}
@@ -787,8 +884,13 @@ function executePayPayable(){
     // ── Issue 1 fix: show celebration overlay instead of a plain toast ──
     _showPayoffCelebration(py);
   } else {
-    let successMsg = `Payment recorded! ${fmt(py.remaining)} remaining`;
-    if(months>1) successMsg = `✅ ${months} months paid! Next due date advanced.`;
+    let successMsg;
+    if(months>1){
+      successMsg=`💳 ${months} months paid! Next due advanced.`;
+    } else {
+      const pct=py.totalAmount>0?Math.min(100,Math.round(((py.paidAmount||0)/py.totalAmount)*100)):0;
+      successMsg=`✅ Payment recorded — ${pct}% paid off`;
+    }
     showToast(successMsg,'success');
   }
 }

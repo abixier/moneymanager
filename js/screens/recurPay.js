@@ -624,6 +624,7 @@ function executeRecurPay() {
 
   r.lastApplied = payDate;
   addLog('created', `Recurring paid: ${esc(r.name)} ${fmt(amount)} x ${occCount}`, r.id, 'recurring');
+  _autoCompleteRecurIfDone(r); // ADDED
   saveDB();
   closeModal('modal-recur-pay');
   payingRecurId = null;
@@ -632,6 +633,8 @@ function executeRecurPay() {
     : `${esc(r.name)}: ${fmt(amount)} paid!`;
   showToast(msg, 'success');
   renderHome(); renderTransactions(); renderGoalsScreen(); renderCashFlow();
+  renderRecurringScreenStandalone(); // ADDED
+  if(typeof renderRcDetail === 'function') renderRcDetail(); // ADDED
 }
 
 function _toggleRecvCheck(date) {
@@ -686,11 +689,32 @@ function executeRecurReceive() {
   applyTransaction(tx);
   r.lastApplied = recvDate;
   addLog('created', `Recurring received: ${esc(r.name)} ${fmt(amount)}`, r.id, 'recurring');
+  _autoCompleteRecurIfDone(r); // ADDED
   saveDB();
   closeModal('modal-recur-receive');
   payingRecurId = null;
   showToast(`${esc(r.name)}: ${fmt(amount)} marked as received!`, 'success');
   renderHome(); renderTransactions(); renderGoalsScreen(); renderCashFlow();
+  renderRecurringScreenStandalone(); // ADDED
+  if(typeof renderRcDetail === 'function') renderRcDetail(); // ADDED
+}
+
+function _autoCompleteRecurIfDone(r) {
+  if (!r || !r.endDate) return;
+  if (r.status === 'completed' || r.status === 'stopped') return;
+  if (today() < r.endDate) return;
+  try {
+    const schedule     = generateRecurringSchedule(r);
+    const appliedCount = schedule.filter(s => s.status === 'applied').length;
+    const hasMissed    = schedule.some(s => s.status === 'missed');
+    const hasPending   = schedule.some(s => s.status === 'current' || s.status === 'upcoming');
+    // CHANGED — must have at least one payment, no missed, no pending
+    if (appliedCount > 0 && !hasMissed && !hasPending) {
+      r.status      = 'completed';
+      r.completedAt = today();
+      addLog('updated', `Recurring completed: ${esc(r.name)}`, r.id, 'recurring');
+    }
+  } catch(e) {}
 }
 
 function applyRecurringNow(id, txFee=0){

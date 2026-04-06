@@ -137,6 +137,7 @@ function switchQRSubTab(tab){
 function openAddQRSelector(){
   // Show the type selection modal — user picks My QR or Contact QR
   openModal('modal-qr-selector');
+  _initModalSwipe('modal-qr-selector');
 }
 
 function openAddQR(){
@@ -156,6 +157,7 @@ function openAddQR(){
   document.getElementById('qr-account').value='';
   _renderQRAccScroller(null);
   openModal('modal-qr');
+  _initModalSwipe('modal-qr');
 }
 function openEditQR(id){
   const qr=db.qrCodes.find(q=>q.id===id);if(!qr)return;
@@ -175,6 +177,7 @@ function openEditQR(id){
   document.getElementById('qr-account').value=qr.linkedAccount||'';
   _renderQRAccScroller(qr.linkedAccount||null);
   openModal('modal-qr');
+  _initModalSwipe('modal-qr');
 }
 function handleQRUpload(e){
   const file=e.target.files[0];if(!file)return;
@@ -212,7 +215,7 @@ function saveQR(){
   }else{
     db.qrCodes.push({id:uid(),label,owner,linkedAccount,image:qrUploadData,createdAt:Date.now()});
   }
-  saveDB();closeModal('modal-qr');
+  saveDB(); _dismissPayModal('modal-qr');
   showToast(editingQRId?'QR code updated!':'QR code saved! 📲');
   editingQRId=null;renderQRScreen();if(document.getElementById("screen-qr").classList.contains("active"))renderQRScreenStandalone();
 }
@@ -322,7 +325,7 @@ function _qrTxSelectAcc(accId, scroller){
 function deleteQR(){
   showConfirm('Delete QR Code?','',()=>{
     db.qrCodes=db.qrCodes.filter(q=>q.id!==editingQRId);
-    saveDB();closeModal('modal-qr');showToast('QR code deleted','error');
+    saveDB(); _dismissPayModal('modal-qr'); showToast('QR code deleted','error');
     editingQRId=null;renderQRScreen();if(document.getElementById("screen-qr").classList.contains("active"))renderQRScreenStandalone();
   });
 }
@@ -437,6 +440,7 @@ function openAddQRContact(){
   document.getElementById('qrc-upload-zone').classList.remove('has-file');
   _syncQrcTypePills('person');
   openModal('modal-qr-contact');
+  _initModalSwipe('modal-qr-contact');
 }
 function openEditQRContact(id){
   const c=db.qrContacts.find(q=>q.id===id);if(!c)return;
@@ -457,6 +461,7 @@ function openEditQRContact(id){
   if(c.profileImage){_setQRCProfileUI(c.profileImage);}else{_resetQRCProfileUI();}
   _syncQrcTypePills(c.type||'person');
   openModal('modal-qr-contact');
+  _initModalSwipe('modal-qr-contact');
 }
 function _setQrcType(type){
   document.getElementById('qrc-type').value = type;
@@ -511,6 +516,7 @@ function _openQrcTypePicker(){
       </div>`).join('');
   }
   openModal('modal-qrc-type-picker');
+  _initModalSwipe('modal-qrc-type-picker');
 }
 function handleQRContactUpload(e){
   const file=e.target.files[0];if(!file)return;
@@ -549,14 +555,14 @@ function saveQRContact(){
   }else{
     db.qrContacts.push({id:uid(),name,type,accountInfo,image:qrcUploadData,profileImage,createdAt:Date.now()});
   }
-  saveDB();closeModal('modal-qr-contact');
+  saveDB(); _dismissPayModal('modal-qr-contact');
   showToast(editingQRContactId?'Contact updated!':'Contact saved! 👥');
   editingQRContactId=null;renderQRScreen();if(document.getElementById("screen-qr").classList.contains("active"))renderQRScreenStandalone();
 }
 function deleteQRContact(){
   showConfirm('Delete QR Contact?','',()=>{
     db.qrContacts=db.qrContacts.filter(q=>q.id!==editingQRContactId);
-    saveDB();closeModal('modal-qr-contact');showToast('Contact deleted','error');
+    saveDB(); _dismissPayModal('modal-qr-contact'); showToast('Contact deleted','error');
     editingQRContactId=null;renderQRScreen();if(document.getElementById("screen-qr").classList.contains("active"))renderQRScreenStandalone();
   });
 }
@@ -759,6 +765,7 @@ function openQRTxModal(mode){
   document.getElementById('modal-qr-tx').dataset.contact = contactName;
 
   openModal('modal-qr-tx');
+  _initModalSwipe('modal-qr-tx');
   setTimeout(() => document.getElementById('qr-tx-amount').focus(), 120);
 }
 
@@ -842,7 +849,7 @@ function confirmQRTransaction(){
   }
 
   saveDB();
-  closeModal('modal-qr-tx');
+  _dismissPayModal('modal-qr-tx');
 
   const sign = isReceive ? '+' : '-';
   const feeNote = (!isReceive && feeAmt > 0) ? ' + ' + fmt(feeAmt) + ' fee' : '';

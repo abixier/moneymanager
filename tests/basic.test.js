@@ -1,4 +1,4 @@
-/**
+﻿/**
  * tests/basic.test.js
  * Paste into browser DevTools console after app loads, or:
  *   runAllTests()
@@ -8,7 +8,7 @@ function assert(cond, label) {
 }
 function runAllTests() {
   console.clear();
-  console.log('═══ Abix Tests ═══');
+  console.log('═══ Lumi Tests ═══');
 
   // Layer 1 — config.js
   assert(typeof ICONS             === 'object',    'config: ICONS');
@@ -58,3 +58,4 @@ function runAllTests() {
 if (typeof window !== 'undefined') {
   window.addEventListener('DOMContentLoaded', () => setTimeout(runAllTests, 2500));
 }
+

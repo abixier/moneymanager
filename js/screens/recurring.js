@@ -1,11 +1,35 @@
 // ===== RECURRING TRANSACTIONS =====
 const RECUR_FREQ_LABELS={semimonthly:'Twice/month',monthly:'Monthly',yearly:'Yearly',custom:'Custom'};
+// ADDED: pagination for recurring tabs
+const RC_PAGE_SIZE = 10;
+const _rcPage = { active: 0, paused: 0, stopped: 0, done: 0 };
+
+function _rcPaginationHTML(tab, total, page){
+  if(total <= RC_PAGE_SIZE) return '';
+  const pages = Math.ceil(total / RC_PAGE_SIZE);
+  const from  = page * RC_PAGE_SIZE + 1;
+  const to    = Math.min((page + 1) * RC_PAGE_SIZE, total);
+  const chevL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 19-7-7 7-7"/></svg>`;
+  const chevR = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>`;
+  return `<div class="goal-pagination">
+    <button class="goal-pagination-btn" ${page===0?'disabled':''} onclick="_rcSetPage('${tab}',${page-1})">${chevL}</button>
+    <div class="goal-pagination-info">${from}–${to} of ${total}</div>
+    <button class="goal-pagination-btn" ${page>=pages-1?'disabled':''} onclick="_rcSetPage('${tab}',${page+1})">${chevR}</button>
+  </div>`;
+}
+function _rcSetPage(tab, page){
+  _rcPage[tab] = page;
+  renderRecurringScreenStandalone ? renderRecurringScreenStandalone() : renderRecurringList();
+  const el = document.getElementById('goals-scroll-outer') || document.getElementById('recurring-screen-content');
+  if(el) el.scrollTop = 0;
+}
 
 // ── Recurring current tab state ──
 let currentRecurTab = 'active';
 
 function switchRecurTab(tab, btn){
   currentRecurTab = tab;
+  Object.keys(_rcPage).forEach(k => _rcPage[k] = 0);
   window._rcSearch = '';
   window._rcDueFilter = 'all';
   // Force search bar re-render by clearing the wrapper
@@ -82,17 +106,35 @@ function renderRecurringList(){
   const el=document.getElementById('goals-content');if(!el)return;
   const todayStr=today();
 
-  const all=db.recurring;
-  const active=all.filter(r=>r.status!=='paused'&&r.status!=='stopped'&&!(r.endDate&&todayStr>r.endDate));
-  const paused=all.filter(r=>r.status==='paused');
-  const done=all.filter(r=>r.endDate&&todayStr>r.endDate&&r.status!=='paused');
+  // ADDED — backfill: auto-complete any rules that have end date passed + no missed occurrences
+  let backfillChanged = false;
+  db.recurring.forEach(r => {
+      if (!r.endDate || r.status === 'completed' || r.status === 'stopped' || r.status === 'paused') return;
+      if (todayStr < r.endDate) return;
+      try {
+        const s            = generateRecurringSchedule(r);
+        const appliedCount = s.filter(x => x.status === 'applied').length;
+        const hasMissed    = s.some(x => x.status === 'missed');
+        const hasPending   = s.some(x => x.status === 'current' || x.status === 'upcoming');
+        // CHANGED — must have at least one payment, no missed, no pending
+        if (appliedCount > 0 && !hasMissed && !hasPending) {
+          r.status      = 'completed';
+          r.completedAt = r.completedAt || r.endDate;
+          backfillChanged = true;
+        }
+      } catch(e) {}
+    });
+  if (backfillChanged) saveDB();
+  // END backfill
 
-  // Update tab alert badge
-  const overdueRules = active.filter(r=>{
-    try{ return generateRecurringSchedule(r).some(s=>s.status==='missed'); }catch(e){return false;}
-  }).length;
+  const all=db.recurring;
+  const active=all.filter(r=>r.status!=='paused'&&r.status!=='stopped'&&r.status!=='completed'&&!(r.endDate&&todayStr>r.endDate)); // CHANGED
+  const paused=all.filter(r=>r.status==='paused');
+  const done=all.filter(r=>r.status==='completed'||(r.endDate&&todayStr>r.endDate&&r.status!=='paused'&&r.status!=='stopped')); // CHANGED
+
+  // Update tab alert badge — shows total active count to match summary strip
   const badge = document.getElementById('rc-tab-count-active');
-  if(badge){ if(overdueRules>0){badge.textContent=overdueRules;badge.style.display='inline-flex';}else badge.style.display='none'; }
+  if(badge){ if(active.length>0){badge.textContent=active.length;badge.style.display='inline-flex';}else badge.style.display='none'; }
 
   const tab = currentRecurTab || 'active';
   const stopped=all.filter(r=>r.status==='stopped');
@@ -184,15 +226,19 @@ function renderRecurringList(){
       <div class="rc-sum-card"><div class="rc-sum-val" style="color:var(--text3)">−${fmtK(totalUnpaid)}</div><div class="rc-sum-lbl">Unpaid total</div></div>
     </div>`;
   }
-  html+=`<div class="rc-list">`;
+    const _rcTabKey = tab === 'done' ? 'done' : tab;
+    const _rcCurPage = _rcPage[_rcTabKey] || 0;
+    const _rcTotalCount = list.length;
+    const _rcPagedList = list.slice(_rcCurPage * RC_PAGE_SIZE, (_rcCurPage + 1) * RC_PAGE_SIZE);
 
-  list.forEach(r => {
+    html+=`<div class="rc-list">`;
+
+  _rcPagedList.forEach(r => {
     const acc=db.accounts.find(a=>a.id===r.accountId);
     const isPaused=r.status==='paused';
     const isStopped=r.status==='stopped';
-    const isCompleted=r.endDate&&todayStr>r.endDate;
+    const isCompleted=r.status==='completed'||(r.endDate&&todayStr>r.endDate); // CHANGED
     const tc=r.type==='expense'?'expense':r.type==='transfer'?'transfer':'income';
-    const sign=r.type==='income'?'+':r.type==='transfer'?'↔':'−';
     const catName=(r.category||'Transfer').replace(/^\S+\s/,'');
 
     let schedule=[];
@@ -275,7 +321,7 @@ function renderRecurringList(){
     const border= high ? 'rgba(225,29,72,.6)'  : mid ? 'rgba(225,29,72,.4)'  : 'rgba(225,29,72,.2)';
     // Stopped records show "X unpaid" instead of "X missed" — historical context
     const label = isStopped ? `${missedCount} unpaid` : `${missedCount} missed`;
-    return `<span style="background:${bg};color:var(--rose);border:1px solid ${border};border-radius:6px;padding:2px 7px;font-size:9px;font-weight:700">${label}</span>`;
+    return `<span class="py-overdue-badge-wrap"><span class="py-overdue-pulse-ring"></span><span style="background:${bg};color:var(--rose);border:1px solid ${border};border-radius:6px;padding:2px 7px;font-size:9px;font-weight:700">${label}</span></span>`;
   })() : '';
 
   html+=`<div class="rc-card ${statusCls}" style="border-left-color:${accentColor}${missedCount>=6?';background:rgba(225,29,72,.04)':''}" onclick="openRecurringSchedule('${r.id}')">
@@ -294,7 +340,7 @@ function renderRecurringList(){
 
     <!-- Row 2: amount hero + freq badge -->
     <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:10px">
-      <div class="rc-amount ${tc}">${sign}${fmt(r.amount)}</div>
+      <div class="rc-amount ${tc}">${fmt(r.amount)}</div>
       <div style="font-size:11px;color:var(--text3);font-weight:600;letter-spacing:-.2px">/ ${freqLabel.toLowerCase()}</div>
     </div>
 
@@ -310,9 +356,12 @@ function renderRecurringList(){
       </div>` : ''}
     </div>
 
-    <!-- Row 4: status pills + date stamp (no action buttons for paused/stopped) -->
+    <!-- Row 4: status pills + date stamp (no action buttons for paused/stopped/completed) -->
     <div style="display:flex;align-items:center;gap:7px" onclick="event.stopPropagation()">
-      ${isStopped
+      ${isCompleted
+        ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--emerald);background:var(--emerald-bg);border-radius:99px;padding:3px 10px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg> Completed</span>
+           ${r.completedAt ? '<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--text3);font-weight:600"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5"/></svg> '+fmtDate(r.completedAt)+'</span>' : ''}`
+        : isStopped
         ? `<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--rose);background:var(--rose-bg);border-radius:99px;padding:3px 10px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.25 7.5A2.25 2.25 0 0 1 7.5 5.25h9a2.25 2.25 0 0 1 2.25 2.25v9a2.25 2.25 0 0 1-2.25 2.25h-9a2.25 2.25 0 0 1-2.25-2.25v-9Z"/></svg> Stopped</span>
            ${r.stoppedAt ? '<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--text3);font-weight:600"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5"/></svg> '+fmtDate(r.stoppedAt)+'</span>' : ''}
            ${missedCount>0 ? '<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--text3);font-weight:600">· '+missedCount+' unpaid before stop</span>' : ''}`
@@ -321,7 +370,7 @@ function renderRecurringList(){
            ${r.pausedAt ? '<span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--text3);font-weight:600"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5"/></svg> '+fmtDate(r.pausedAt)+'</span>' : ''}`
         : `<button class="rc-toggle-pill rc-pill-active" style="cursor:default">Active</button>
            <button class="rc-toggle-pill" onclick="event.stopPropagation();openPauseConfirm('${r.id}')">Paused</button>
-           ${!isCompleted ? ('<button class="rc-pay-pill" onclick="event.stopPropagation();openRecurPay(\''+ r.id +'\')">'+ payLabel +'</button>') : ''}`
+           <button class="rc-pay-pill" onclick="event.stopPropagation();openRecurPay('${r.id}')">${payLabel}</button>`
       }
     </div>
 
@@ -329,6 +378,7 @@ function renderRecurringList(){
   });
 
   html+=`</div>`;
+  html += _rcPaginationHTML(_rcTabKey, _rcTotalCount, _rcCurPage);
 
   // Stopped tab: add a contextual footer note after all cards
   if(tab==='stopped' && list.length){
@@ -342,8 +392,76 @@ function renderRecurringList(){
   }
 
   el.innerHTML=html;
+  _runRecurringRollups();
 }
 
+// Rollup animations for recurring screen (summary + cards + tab badge)
+function _runRecurringRollups(){
+  if(typeof _animateCounter!=='function') return;
+  const screen=document.getElementById('screen-recurring');
+  if(!screen || !screen.classList.contains('active')) return;
+  requestAnimationFrame(() => {
+    function _animateRcAmount(el, finalStr, duration){
+      if(!el) return;
+      const sym = (typeof getCurrencyConfig==='function' && getCurrencyConfig().symbol) ? getCurrencyConfig().symbol : '₱';
+      const rawVal = typeof parseAmount==='function' ? parseAmount(finalStr) : 0;
+      const target = Math.abs(rawVal);
+      const STEPS = 22;
+      const frames = [];
+      for(let i=0;i<=STEPS;i++){
+        const p = i / STEPS;
+        const ease = 1 - Math.pow(1 - p, 4);
+        let val = target * ease;
+        if (p < 0.85) {
+          const mag = target > 10000 ? 100 : target > 1000 ? 10 : 1;
+          val = Math.round(val / mag) * mag;
+        } else {
+          val = Math.round(val * 100) / 100;
+        }
+        frames.push(val);
+      }
+      const unique = frames.filter((v,i)=>i===0||v!==frames[i-1]);
+      let fi = 0;
+      const startTime = performance.now();
+      const stepDur = duration / unique.length;
+      function tick(now){
+        const elapsed = now - startTime;
+        const targetIdx = Math.min(unique.length-1, Math.floor(elapsed / stepDur));
+        if(targetIdx > fi){
+          fi = targetIdx;
+          if(fi < unique.length - 1){
+            const formatted = typeof fmtAbs==='function' ? fmtAbs(unique[fi]) : unique[fi].toLocaleString('en-US');
+            el.textContent = sym + formatted;
+          }
+        }
+        if(fi < unique.length - 1){
+          requestAnimationFrame(tick);
+        } else {
+          el.textContent = finalStr;
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    const nodes=[];
+    screen.querySelectorAll('.rc-sum-val, .rc-amount').forEach(n=>nodes.push(n));
+    const seen=new Set();
+    nodes.forEach(el=>{
+      if(!el || seen.has(el)) return;
+      seen.add(el);
+      const finalStr=(el.textContent||'').trim();
+      if(!finalStr || finalStr==='—' || finalStr.includes('••••')) return;
+      if(el.classList.contains('rc-amount')){
+        _animateRcAmount(el, finalStr, 650);
+        return;
+      }
+      const animStr=finalStr.replace(/−/g,'-').replace(/↔/g,'').replace(/\+/g,'');
+      const dur=el.classList.contains('rc-sum-val') ? 520 : 450;
+      _animateCounter(el, animStr, dur);
+      if(animStr!==finalStr) setTimeout(()=>{ el.textContent=finalStr; }, dur+90);
+    });
+  });
+}
 
 function getNextRecurDate(r){
   const now=new Date();
@@ -505,6 +623,7 @@ function openAddRecurring(){
   document.getElementById('recur-from-group').style.display='none';
   document.getElementById('recur-to-group').style.display='none';
   openModal('modal-recur');
+  if(typeof _initModalSwipe==='function') _initModalSwipe('modal-recur');
 }
 function openEditRecurring(id){
   const r=db.recurring.find(r=>r.id===id);if(!r)return;
@@ -538,6 +657,7 @@ function openEditRecurring(id){
   document.getElementById('recur-from-group').style.display=isTransfer?'':'none';
   document.getElementById('recur-to-group').style.display=isTransfer?'':'none';
   openModal('modal-recur');
+  if(typeof _initModalSwipe==='function') _initModalSwipe('modal-recur');
 }
 function onRecurFreqChange(){
   const freq=document.getElementById('recur-freq').value;

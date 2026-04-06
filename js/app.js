@@ -1,7 +1,15 @@
-// ===== INIT =====
+﻿// ===== INIT =====
+function _bootProgress(percent, label){
+  if (typeof window !== 'undefined' && typeof window.__setLumiBootProgress === 'function') {
+    window.__setLumiBootProgress(percent, label);
+  }
+}
+
+_bootProgress(28, 'Loading data...');
 loadDB();
 // NOTE: Demo data is only loaded when user explicitly clicks "Load Demo Data" in Settings.
 // _bootstrapDemoIfEmpty() was removed to prevent auto-loading on fresh/incognito opens.
+_bootProgress(46, 'Applying settings...');
 initTheme();
 cleanDismissedAlerts();
 applyDueRecurring(); // auto-apply any due recurring transactions
@@ -33,6 +41,7 @@ _cleanupPaidPayablePlanned();
   if(dirty) saveDB();
 })();
 saveDB(); // save any auto-applied transactions
+_bootProgress(66, 'Syncing finance data...');
 // Restore demo mode UI if app was reloaded during demo
 if(db.settings.demoMode) _updateDemoUI(true);
 // FEATURE 4: Restore silence delay setting on app load
@@ -50,7 +59,9 @@ const savedCurrEl=document.querySelector(`#currency-select option[value="${db.se
 if(savedCurrEl)document.getElementById('currency-display').textContent=savedCurrEl.textContent;
 // Export modal live preview
 // export filter listeners handled inline in modal
+_bootProgress(82, 'Rendering dashboard...');
 renderHome();
+_bootProgress(92, 'Finalizing...');
 // Update dark mode toggle UI state
 setTimeout(()=>{ if(typeof _updateDarkToggleUI==='function'){ const t=THEMES[currentThemeKey]; if(t)_updateDarkToggleUI(t.mode==='dark'); } _updatePaletteStrip&&_updatePaletteStrip(); }, 200);
 // Initialize Lucide icons
@@ -59,24 +70,5 @@ setTimeout(checkOnboarding,600);
 setTimeout(checkPatchBadge,800);
 setTimeout(maybeAutoGenerateBudgetForCurrentMonth,1200);
 renderVAISettingsSummary();
-// ── Loading screen dismiss ──────────────────────────────────
-(function _dismissLoader(){
-  const MIN_MS = 1200; // minimum display time
-  const loader = document.getElementById('abix-loader');
-  const bar    = document.getElementById('abix-loader-bar');
-  const text   = document.getElementById('abix-loader-text');
-  if(!loader) return;
-  const elapsed = Date.now() - (window._loaderStarted || 0);
-  const delay   = Math.max(0, MIN_MS - elapsed);
-  setTimeout(()=>{
-    clearInterval(window._loaderInterval);
-    // Finish bar to 100%
-    if(bar) bar.style.width = '100%';
-    if(text) text.textContent = 'Ready!';
-    setTimeout(()=>{
-      loader.style.opacity = '0';
-      loader.style.visibility = 'hidden';
-      setTimeout(()=>{ loader.remove(); }, 420);
-    }, 250);
-  }, delay);
-})();
+
+

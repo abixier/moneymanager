@@ -1,9 +1,9 @@
-# Abix – Money Tracker (Full Feature Dissection)
+﻿# Lumi – Money Tracker (Full Feature Dissection)
 
 ## Structure — 1 file per feature
 
 ```
-abix/
+Lumi/
 ├── index.html
 ├── css/
 │   ├── main.css              ← CSS variables, 7 themes, reset
@@ -75,7 +75,7 @@ abix/
 │   │
 │   └── app.js                ← Init (loadDB + renderHome + initTheme)
 │
-├── assets/images/icon.png
+├── assets/images/lumi_v2.png
 ├── manifest.json
 └── tests/basic.test.js
 ```
@@ -90,3 +90,5 @@ The `index.html` load order ensures globals exist before functions that referenc
 npx serve .              # Node
 python3 -m http.server   # Python
 ```
+
+

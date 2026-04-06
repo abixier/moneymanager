@@ -599,7 +599,6 @@ function executeSkipPlanned(){
 function quickSkip(id){confirmingPlannedId=id;executeSkipPlanned();}
 
 function cancelPlannedPayment(id){
-  if(!confirm('Cancel this planned payment? It will be moved to the Cancelled tab.')) return;
   const pl = db.planned.find(p => p.id===id); if(!pl) return;
   pl.status = 'cancelled'; pl.cancelledAt = Date.now();
   addLog('cancelled', `Cancelled: ${pl.type} ${pl.category} ${fmt(pl.amount)} (${fmtDate(pl.date)})`, pl.id, 'planned');

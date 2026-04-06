@@ -1,4 +1,4 @@
-// ══════════════════════════════════════════════════════════════
+﻿// ══════════════════════════════════════════════════════════════
 // FEATURE 1 + 4: Unified Secure Voice Engine
 // Cyber-security: temporary mic access only — privacy first.
 // All streams destroyed immediately after recording stops.
@@ -340,7 +340,7 @@ function applySuggestion(cat) {
     // Learn this correction
     const inputVal = document.getElementById('smart-input-field').value;
     saveAiPattern(inputVal, currentAiResult);
-    showToast(`📂 Category set: ${cat} · 🧠 Abix learned!`, 'success');
+    showToast(`📂 Category set: ${cat} · 🧠 Lumi learned!`, 'success');
   }
   renderAiResultCard(currentAiResult);
 }
@@ -355,7 +355,7 @@ function onCategoryManualChange() {
       const inputVal = document.getElementById('smart-input-field').value;
       if (inputVal) {
         saveAiPattern(inputVal, currentAiResult);
-        showToast('🧠 Abix learned from your correction!','info');
+        showToast('🧠 Lumi learned from your correction!','info');
       }
     }
   }
@@ -745,4 +745,6 @@ function cleanDismissedAlerts(){
   dismissedAlerts=new Set(toKeep);
   try{localStorage.setItem('finflow_dismissed_alerts',JSON.stringify([...dismissedAlerts]));}catch(e){}
 }
+
+
 

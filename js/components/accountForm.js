@@ -60,6 +60,11 @@ function _updateColorPreview(c){
 
 // ===== V5 MORE DRAWER =====
 function openMoreDrawer(){
+  const salaryItem=document.getElementById('more-salary-item');
+  if(salaryItem){
+    const cur=(db&&db.settings&&db.settings.currency)?db.settings.currency:'₱|PHP';
+    salaryItem.style.display=(cur==='₱|PHP')?'':'none';
+  }
   document.getElementById('more-drawer').classList.add('open');
   document.getElementById('more-drawer-overlay').classList.add('open');
 }

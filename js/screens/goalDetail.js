@@ -1,137 +1,262 @@
+// CHANGED: full openGoalDetail replacement — tabbed detail screen
 function openGoalDetail(id){
   const g=db.goals.find(g=>g.id===id);if(!g)return;
   goalDetailId=id;
   goalAchievementPhotoData=null;
 
-  const pct=Math.min(100,(g.saved/g.target)*100);
+  const pct      =Math.min(100,(g.saved/g.target)*100);
   const remaining=Math.max(0,g.target-g.saved);
   const isAchieved=g.status==='achieved';
-  const is100=pct>=100&&!isAchieved;
-  const col=isAchieved?'var(--planned)':is100?'var(--planned)':pct>=75?'var(--emerald)':pct>=40?'var(--blue)':'var(--rose)';
+  const is100    =pct>=100&&!isAchieved;
+  const isSpend  =(g.goalType||'spend')==='spend';
+  // CHANGED: no more rose for low pct — amber is neutral, emerald for progress
+  const col=isAchieved?'var(--planned)':is100?'var(--emerald)':pct>=40?'var(--emerald)':'var(--amber)';
   const linkedAcc=g.linkedAccountId?db.accounts.find(a=>a.id===g.linkedAccountId):null;
 
-  // Header
+// ── Header ──
   document.getElementById('gd-emoji').textContent=g.emoji||'🎯';
   document.getElementById('gd-name').textContent=g.name;
-  document.getElementById('gd-sub').textContent=(g.targetDate?'📅 '+fmtDate(g.targetDate):'No deadline')+(linkedAcc?' · 🏦 '+linkedAcc.name:'');
-
+  // ADDED: type label + icon wrap bg color by goal type
+  const typeLabelEl=document.getElementById('gd-type-label');
+  if(typeLabelEl) typeLabelEl.textContent=isSpend?'Spending Goal':'Saving Goal';
+  const iconWrapEl=document.getElementById('gd-icon-wrap');
+  if(iconWrapEl) iconWrapEl.style.background=isSpend?'rgba(240,131,124,.15)':'rgba(16,185,129,.15)';
   const badge=document.getElementById('gd-badge');
-  badge.textContent=isAchieved?'🏆 Achieved':is100?'✅ Complete':'Active';
-  badge.className='gd-badge '+(isAchieved?'achieved':is100?'done':'active');
+  badge.textContent=(isAchieved||is100)?'✅ Complete':'Active';
+  badge.className='gd-badge '+((isAchieved||is100)?'done':'active');
+  badge.style.display='';
 
-  // Progress
+  // ── ADDED: Smart feedback banner ──
+  const feedbackEl=document.getElementById('gd-feedback-banner');
+  if(feedbackEl){
+  if(isAchieved){
+    feedbackEl.style.display='none'; // CHANGED: suppress — redundant with gold banner
+  } else {
+    let msg,cls;
+    if(is100)       { msg='🎉 100% reached! Ready to claim your goal.'; cls='completed'; }
+    else if(pct>=75){ msg='🔥 Almost there! Just a little more to go.'; cls='great'; }
+    else if(pct>=30){ msg='💪 You\'re on track! Keep the momentum going.'; cls='good'; }
+    else            { msg='✨ Every peso counts. Start building today!'; cls='start'; }
+    feedbackEl.textContent=msg;
+    feedbackEl.className='gd-feedback-banner '+cls;
+    feedbackEl.style.display='';
+  }
+}
+
+  // ── Progress ──
   document.getElementById('gd-pct').textContent=pct.toFixed(0)+'%';
   document.getElementById('gd-pct').style.color=col;
-  document.getElementById('gd-frac').textContent=fmt(g.saved)+' / '+fmt(g.target);
+  // CHANGED: gd-frac split into gd-saved-amt + gd-target-amt (new HTML structure)
+  const savedAmtEl=document.getElementById('gd-saved-amt');
+  const targetAmtEl=document.getElementById('gd-target-amt');
+  if(savedAmtEl){savedAmtEl.textContent=fmt(g.saved);savedAmtEl.style.color=col;}
+  if(targetAmtEl) targetAmtEl.textContent=fmt(g.target);
   document.getElementById('gd-bar').style.width=pct.toFixed(1)+'%';
   document.getElementById('gd-bar').style.background=col;
 
-  // Stats
-  document.getElementById('gd-saved').textContent=fmt(g.saved);
-  document.getElementById('gd-target').textContent=fmt(g.target);
-  const remEl=document.getElementById('gd-remaining');
-  remEl.textContent=remaining>0?fmt(remaining):'Done ✓';
-  remEl.style.color=remaining>0?'var(--rose)':'var(--emerald)';
+  // ── ADDED: Days + Remaining chips ──
+  const daysChip=document.getElementById('gd-days-chip');
+  const remChip =document.getElementById('gd-remaining-chip');
+  let daysLeft=0;
+  if(daysChip){
+    if(g.targetDate&&!isAchieved){
+      const td=new Date(g.targetDate+'T00:00:00');
+      daysLeft=Math.max(0,Math.ceil((td-new Date())/(1000*60*60*24)));
+      daysChip.textContent=daysLeft>0?daysLeft+' days left':'Due today';
+      daysChip.style.display='';
+    } else { daysChip.style.display='none'; }
+  }
+  if(remChip){
+    if(remaining>0){ remChip.textContent=fmt(remaining)+' to go'; remChip.style.color=''; }
+    else           { remChip.textContent='Complete ✓'; remChip.style.color='var(--emerald)'; }
+  }
 
-  // Achievement banner & photo
-  const photoBanner=document.getElementById('gd-achievement-photo');
+  // ── Achievement photo / banner / section ──
+  const photoBanner   =document.getElementById('gd-achievement-photo');
   const achievedBanner=document.getElementById('gd-achieved-banner');
   const achieveSection=document.getElementById('gd-achieve-section');
   if(isAchieved){
     achievedBanner.style.display='flex';
     const achievedOn=g.achievedAt?fmtDate(new Date(g.achievedAt).toISOString().split('T')[0]):'';
     document.getElementById('gd-achieved-date').textContent=achievedOn?'Achieved on '+achievedOn:'';
-    if(g.achievementPhoto){
-      photoBanner.src=g.achievementPhoto;
-      photoBanner.style.display='block';
-    } else {
-      photoBanner.style.display='none';
-    }
+    if(g.achievementPhoto){photoBanner.src=g.achievementPhoto;photoBanner.style.display='block';}
+    else{photoBanner.style.display='none';}
     achieveSection.style.display='none';
   } else if(is100){
     achievedBanner.style.display='none';
     photoBanner.style.display='none';
-    const isSpend=(g.goalType||'spend')==='spend';
     if(!isSpend){
-      // Savings goal: show photo upload + confirm achievement
       achieveSection.style.display='block';
       document.getElementById('gd-photo-input').value='';
       document.getElementById('gd-photo-preview').style.display='none';
       document.getElementById('gd-photo-error').style.display='none';
       document.getElementById('gd-photo-upload-label').textContent='Tap to add a photo';
-    } else {
-      // Spending goal: hide the savings achieve section
-      achieveSection.style.display='none';
-    }
+    } else { achieveSection.style.display='none'; }
   } else {
     achievedBanner.style.display='none';
     photoBanner.style.display='none';
     achieveSection.style.display='none';
   }
 
-  // Contribution history
+  // ── ADDED: Details tab content ──
+  const detailsEl=document.getElementById('gd-details-content');
+  if(detailsEl){
+    const saveIcon=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z"/></svg>`;
+    const bankIcon=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7h20L12 2zM6 10v8M10 10v8M14 10v8M18 10v8M2 19h20"/></svg>`;
+    const calIcon =`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`;
+    const noteIcon=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16.862 4.487l1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487z"/></svg>`;
+
+    // Monthly saving needed
+    let monthlyRow='';
+    if(remaining>0&&daysLeft>0){
+      const months=Math.ceil(daysLeft/30);
+      const monthly=months>0?(remaining/months):0;
+      if(monthly>0) monthlyRow=`<div class="gd-detail-row"><span class="gd-detail-lbl">Monthly Needed</span><span class="gd-detail-val" style="color:var(--blue)">${fmt(Math.ceil(monthly))}/mo</span></div>`;
+    }
+
+    detailsEl.innerHTML=`
+      <div class="gd-detail-row">
+        <span class="gd-detail-lbl"><span class="gd-detail-icon">${saveIcon}</span>Goal Type</span>
+        <span class="gd-detail-val">${isSpend?'💳 Spending Goal':'💰 Saving Goal'}</span>
+      </div>
+      ${linkedAcc?`<div class="gd-detail-row">
+        <span class="gd-detail-lbl"><span class="gd-detail-icon">${bankIcon}</span>Linked Account</span>
+        <span class="gd-detail-val">${esc(linkedAcc.name)}
+          <span class="gd-detail-sub" style="display:block;margin-top:2px">
+            <span style="color:var(--emerald);font-weight:700">${fmt(g.saved)}</span> reserved
+            &nbsp;·&nbsp; <span style="color:var(--text3)">${fmt(linkedAcc.balance)} balance</span>
+          </span>
+        </span>
+      </div>`:''}
+      ${g.targetDate?`<div class="gd-detail-row">
+        <span class="gd-detail-lbl"><span class="gd-detail-icon">${calIcon}</span>Target Date</span>
+        <span class="gd-detail-val">${fmtDate(g.targetDate)}${daysLeft>0?`<span class="gd-detail-sub">${daysLeft} days left</span>`:''}</span>
+      </div>`:''}
+      <div class="gd-detail-row">
+        <span class="gd-detail-lbl">Target Amount</span>
+        <span class="gd-detail-val">${fmt(g.target)}</span>
+      </div>
+      <div class="gd-detail-row">
+        <span class="gd-detail-lbl">Saved So Far</span>
+        <span class="gd-detail-val" style="color:var(--emerald)">${fmt(g.saved)}</span>
+      </div>
+      ${remaining>0?`<div class="gd-detail-row">
+        <span class="gd-detail-lbl">Still Needed</span>
+        <span class="gd-detail-val" style="color:var(--amber)">${fmt(remaining)}</span>
+      </div>`:''}
+      ${monthlyRow}
+      ${g.notes?`<div class="gd-detail-row">
+        <span class="gd-detail-lbl"><span class="gd-detail-icon">${noteIcon}</span>Notes</span>
+        <span class="gd-detail-val gd-detail-notes">${esc(g.notes)}</span>
+      </div>`:''}
+    `;
+  }
+
+  // ── History tab ──
   const contribs=(g.contributions||[]).slice().reverse();
   const histEl=document.getElementById('gd-history');
-  if(!contribs.length){
-    histEl.innerHTML='<div class="gd-history-empty">No transactions yet for this goal.</div>';
+
+  // ADDED: opening balance — initial saved set at goal creation (not in contributions array)
+  const netContribs=(g.contributions||[]).reduce((s,c)=>s+(c.type==='expense'?-c.amount:c.amount),0);
+  const openingAmt=Math.round((g.saved-netContribs)*100)/100;
+  const openingIco=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z"/></svg>`;
+  const openingRow=openingAmt>0.01?`<div class="gd-contrib-row">
+    <div class="gd-contrib-icon income">${openingIco}</div>
+    <div class="gd-contrib-info">
+      <div class="gd-contrib-note">Opening Balance</div>
+      <div class="gd-contrib-meta">${g.createdAt?fmtDate(new Date(g.createdAt).toISOString().split('T')[0]):'Goal created'} · Initial saved amount</div>
+    </div>
+    <div class="gd-contrib-amt">+${fmt(openingAmt)}</div>
+  </div>`:'';
+
+  // CHANGED: heroicons already used; appended openingRow at bottom (oldest entry)
+  const contribRows=contribs.map(c=>{
+    const isIncome =c.type==='income';
+    const isExpense=c.type==='expense';
+    const fromAcc=c.fromAccId?db.accounts.find(a=>a.id===c.fromAccId):null;
+    const toAcc  =c.destAccId?db.accounts.find(a=>a.id===c.destAccId):null;
+    const meta=isIncome?'Income'+(toAcc?' → '+toAcc.name:'')
+      :isExpense?'Spent'
+      :'Transfer'+(fromAcc?' from '+fromAcc.name:'')+(toAcc?' → '+toAcc.name:'');
+    const amtSign =isExpense?'-':'+';
+    const amtClass=isExpense?' is-expense':'';
+    const iconSvg =isIncome
+      ?`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9"/></svg>`
+      :isExpense
+      ?`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5z"/></svg>`
+      :`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>`;
+    return`<div class="gd-contrib-row">
+      <div class="gd-contrib-icon ${isIncome?'income':isExpense?'expense':'transfer'}">${iconSvg}</div>
+      <div class="gd-contrib-info">
+        <div class="gd-contrib-note">${esc(c.note||meta)}</div>
+        <div class="gd-contrib-meta">${fmtDate(c.date)} · ${meta}</div>
+      </div>
+      <div class="gd-contrib-amt${amtClass}">${amtSign}${fmt(c.amount)}</div>
+    </div>`;
+  }).join('');
+
+  if(!contribRows&&!openingRow){
+    histEl.innerHTML='<div class="gd-history-empty">No contributions yet.<br>Tap "Add Money" to start saving.</div>';
   } else {
-    histEl.innerHTML=contribs.map(c=>{
-      const isIncome=c.type==='income';
-      const isExpense=c.type==='expense';
-      const fromAcc=c.fromAccId?db.accounts.find(a=>a.id===c.fromAccId):null;
-      const toAcc=c.destAccId?db.accounts.find(a=>a.id===c.destAccId):null;
-      const meta=isIncome
-        ?'💰 Income'+(toAcc?' → '+toAcc.name:'')
-        :isExpense
-          ?'💳 Spent as Expense'
-          :'🔄 Transfer'+(fromAcc?' from '+fromAcc.name:'')+(toAcc?' → '+toAcc.name:'');
-      const iconClass=isIncome?'income':isExpense?'expense':'transfer';
-      const iconEmoji=isIncome?'💵':isExpense?'💳':'🔄';
-      const amtSign=isExpense?'-':'+';
-      const amtClass=isExpense?' is-expense':'';
-      return '<div class="gd-contrib-row">'+
-        '<div class="gd-contrib-icon '+iconClass+'">' +iconEmoji+'</div>'+
-        '<div class="gd-contrib-info">'+
-          '<div class="gd-contrib-note">'+(c.note||meta)+'</div>'+
-          '<div class="gd-contrib-meta">'+fmtDate(c.date)+' · '+meta+'</div>'+
-        '</div>'+
-        '<div class="gd-contrib-amt'+amtClass+'">'+amtSign+fmt(c.amount)+'</div>'+
-      '</div>';
-    }).join('');
+    histEl.innerHTML=contribRows+openingRow;
   }
 
-  // Action buttons based on state
+  // ── ADDED: Primary action in gd-action-wrap ──
+  const actionWrap=document.getElementById('gd-action-wrap');
+  if(actionWrap){
+    if(isAchieved){
+      actionWrap.innerHTML='';
+    } else if(is100&&isSpend){
+      // CHANGED: removed 💳 icon
+      actionWrap.innerHTML=`<button class="gd-btn-primary gd-btn-spend-primary" onclick="openSpendGoalModal('${id}')">Use Funds</button>`;
+    } else if(is100&&!isSpend){
+      // CHANGED: removed 🏆 icon
+      actionWrap.innerHTML=`<button class="gd-btn-primary is-gold" id="gd-confirm-btn" onclick="confirmGoalAchievement()" disabled style="opacity:.45">Mark as Achieved</button>`;
+    } else {
+      // CHANGED: removed ＋ icon, green bg matching goal card Add Money button
+      actionWrap.innerHTML=`<button class="gd-btn-primary" style="background:#23c55e;border-color:#23c55e;color:#fff" onclick="openAddFundsModal('${id}')">Add Money</button>`;
+    }
+  }
+
+  // ── CHANGED: Secondary actions — horizontal row ──
   const actEl=document.getElementById('gd-actions');
   if(isAchieved){
-    // Achieved: delete only
-    actEl.innerHTML=
-      '<button class="gd-btn-secondary" onclick="closeModal(\'modal-goal-detail\')">Close</button>'+
-      '<button class="gd-btn-danger" onclick="deleteGoalFromDetail()">🗑 Delete Goal</button>';
-  } else if(is100){
-    // 100% — behavior depends on goal type
-    const isSpend2=(g.goalType||'spend')==='spend';
-    if(isSpend2){
-      // Spending goal: offer "Use Goal" button
-      actEl.innerHTML=
-        '<button class="gd-btn-primary" style="background:linear-gradient(135deg,#e0355a,#c0003c);box-shadow:0 3px 10px rgba(224,53,90,.3)" onclick="closeModal(\'modal-goal-detail\');openSpendGoalModal(\''+id+'\')">💳 Spend Goal</button>'+
-        '<button class="gd-btn-secondary" onclick="closeModal(\'modal-goal-detail\');openEditGoal(\''+id+'\')">✏️ Edit</button>'+
-        '<button class="gd-btn-danger" onclick="deleteGoalFromDetail()">🗑 Delete</button>';
-    } else {
-      // Savings goal: confirm achievement (requires photo)
-      actEl.innerHTML=
-        '<button class="gd-btn-primary is-gold" id="gd-confirm-btn" onclick="confirmGoalAchievement()" disabled style="opacity:.45">🏆 Mark as Achieved</button>'+
-        '<button class="gd-btn-secondary" onclick="closeModal(\'modal-goal-detail\')">Close</button>'+
-        '<button class="gd-btn-danger" onclick="deleteGoalFromDetail()">🗑 Delete Goal</button>';
-    }
+    // achieved: show delete only
+    actEl.innerHTML=`<button class="gd-btn-primary gd-btn-spend-primary" onclick="deleteGoalFromDetail()">Delete</button>`;
   } else {
-    // Active: add funds + edit
+    const isPausedNow=g.status==='paused';
     actEl.innerHTML=
-      '<button class="gd-btn-primary" onclick="closeModal(\'modal-goal-detail\');openAddFundsModal(\''+id+'\')">＋ Add Funds</button>'+
-      '<button class="gd-btn-secondary" onclick="closeModal(\'modal-goal-detail\');openEditGoal(\''+id+'\')">✏️ Edit Goal</button>'+
-      '<button class="gd-btn-danger" onclick="deleteGoalFromDetail()">🗑 Delete Goal</button>';
+      `<button class="gd-btn-ghost" onclick="${isPausedNow?`openGoalResumeConfirm('${id}')`:`openGoalPauseConfirm('${id}')`}">
+        ${isPausedNow?'Resume':'Pause'}
+      </button>`+
+      // CHANGED: gd-btn-danger → gd-btn-spend-primary (same rose as Use Funds); removed 🗑 icon
+      `<button class="gd-btn-primary gd-btn-spend-primary" onclick="deleteGoalFromDetail()">Delete</button>`;
   }
 
-  openModal('modal-goal-detail');
+  // Default to details tab
+  // CHANGED: screen navigation replaces modal
+  const screenTitle=document.getElementById('gd-screen-name');
+  if(screenTitle) screenTitle.textContent=g.name;
+  const editBtn=document.getElementById('gd-screen-edit-btn');
+  if(editBtn) editBtn.onclick=function(){ closeGoalDetail(); openEditGoal(goalDetailId); };
+  _gdTab('details', document.querySelector('#screen-goal-detail .gd-tab'));
+  showScreen('goal-detail');
+}
+
+// ADDED: screen back-navigation for goal detail
+function closeGoalDetail(){
+  showScreen('goals');
+  goalDetailId=null;
+  goalAchievementPhotoData=null;
+}
+
+// CHANGED: Tab switcher — targets screen instead of modal
+function _gdTab(tab, btn){
+  document.querySelectorAll('#screen-goal-detail .gd-tab').forEach(t=>t.classList.remove('active')); // CHANGED: screen
+  document.querySelectorAll('#screen-goal-detail .gd-tab-panel').forEach(p=>p.style.display='none'); // CHANGED: screen
+  if(btn)btn.classList.add('active');
+  const panel=document.getElementById('gd-panel-'+tab);
+  if(panel)panel.style.display='';
 }
 
 function onGoalPhotoSelected(input){
@@ -175,9 +300,7 @@ function confirmGoalAchievement(){
   g.achievementPhoto=goalAchievementPhotoData;
   syncGoalReserves();
   saveDB();
-  closeModal('modal-goal-detail');
-  goalDetailId=null;
-  goalAchievementPhotoData=null;
+  closeGoalDetail(); // CHANGED: screen nav
   renderGoalsScreen();
   if(typeof renderAccounts==='function')renderAccounts();
   showToast('🏆 Goal achieved! Congratulations!','success');
@@ -193,7 +316,7 @@ function deleteGoalFromDetail(){
       db.goals=db.goals.filter(g=>g.id!==goalDetailId);
       syncGoalReserves();
       saveDB();
-      closeModal('modal-goal-detail');
+      closeGoalDetail(); // CHANGED: screen nav
       goalDetailId=null;
       renderGoalsScreen();
       renderHome();
@@ -236,6 +359,7 @@ function openAddFundsModal(goalId){
   document.getElementById('goal-funds-from-group').style.display='none';
   document.getElementById('goal-fund-type-hint').textContent='New money added as income — account balance increases, goal reserve updates.';
   openModal('modal-goal-funds');
+  if(typeof _initModalSwipe==='function') _initModalSwipe('modal-goal-funds'); // ADDED
 }
 
 function confirmAddFundsToGoal(){
@@ -326,6 +450,7 @@ function confirmAddFundsToGoal(){
   document.getElementById('goal-funds-confirm-detail').dataset.type=goalFundType;
   closeModal('modal-goal-funds');
   openModal('modal-goal-funds-confirm');
+  if(typeof _initModalSwipe==='function') _initModalSwipe('modal-goal-funds-confirm'); // ADDED
 }
 
 function executeAddFundsToGoal(){
@@ -398,6 +523,7 @@ function openSpendGoalModal(id){
   document.getElementById('sg-preview-wrap').innerHTML='';
   updateSpendGoalAccHint();
   openModal('modal-spend-goal');
+  if(typeof _initModalSwipe==='function') _initModalSwipe('modal-spend-goal'); // ADDED
 }
 
 function updateSpendGoalAccHint(){
@@ -411,8 +537,14 @@ function updateSpendGoalAccHint(){
   const totalOut=g.saved+fee;
   const afterBalance=acc.balance-totalOut;
   const isInsufficient=afterBalance<0;
-  hint.innerHTML='Balance: <strong>'+fmt(acc.balance)+'</strong> → after: <strong style="color:'+(isInsufficient?'var(--rose)':'var(--emerald)')+'">'+fmt(afterBalance)+'</strong>'
-    +(isInsufficient?'<br><span style="color:var(--rose);font-size:10px;font-weight:700">⛔ Insufficient — short by '+fmt(Math.abs(afterBalance))+'. Choose another account or top up.</span>':'');
+  const balanceLine = 'Balance: <strong>'+fmt(acc.balance)+'</strong> → after: <strong style="color:'+(isInsufficient?'var(--rose)':'var(--emerald)')+'">'+fmt(afterBalance)+'</strong>';
+  const insufficientBanner = isInsufficient
+    ? `<div style="margin-top:8px;padding:10px 12px;background:rgba(225,29,72,.1);border:1px solid rgba(225,29,72,.3);border-radius:8px;border-left:3px solid var(--rose)">
+        <div style="font-size:12px;font-weight:700;color:var(--rose);margin-bottom:2px">⚠️ Insufficient Funds</div>
+        <div style="font-size:11px;color:var(--rose);opacity:.85">Short by <strong>${fmt(Math.abs(afterBalance))}</strong>. Choose another account or top up first.</div>
+      </div>`
+    : '';
+  hint.innerHTML = balanceLine + insufficientBanner;
   if(confirmBtn){
     confirmBtn.disabled=isInsufficient;
     confirmBtn.style.opacity=isInsufficient?'.4':'';
@@ -532,4 +664,3 @@ function launchConfetti(){
   }
   draw();
 }
-

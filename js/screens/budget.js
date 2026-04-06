@@ -1,4 +1,4 @@
-// ===== BUDGET TOOLS =====
+﻿// ===== BUDGET TOOLS =====
 function getBudgetSpend(category, period, targetMonth){
   // period: 'monthly' or 'yearly', targetMonth: 'YYYY-MM' string (optional)
   const now=new Date();
@@ -206,7 +206,7 @@ function renderDefaultBudget() {
   // Info banner
   html += `<div style="background:var(--blue-bg);border:1px solid rgba(77,142,255,.2);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:12px;color:var(--text2);line-height:1.6">
     <div style="font-weight:700;color:var(--blue-l);margin-bottom:4px">🗂 Default Budget Template</div>
-    This is your <strong>monthly spending plan</strong>. Every new month, Abix automatically copies these limits so you don't have to set them again.<br>
+    This is your <strong>monthly spending plan</strong>. Every new month, Lumi automatically copies these limits so you don't have to set them again.<br>
     <span style="color:var(--text3);font-size:11px">Changes here only affect <em>future</em> months — past months are kept as-is.</span>
   </div>`;
 
@@ -214,7 +214,7 @@ function renderDefaultBudget() {
     html += `<div class="card" style="text-align:center;padding:28px 16px">
       <div style="font-size:40px;margin-bottom:12px">🗂</div>
       <div style="font-size:14px;font-weight:700;margin-bottom:8px">No Default Budget Yet</div>
-      <div style="font-size:12px;color:var(--text3);margin-bottom:16px">Add category limits here and Abix will auto-apply them every month.</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:16px">Add category limits here and Lumi will auto-apply them every month.</div>
       <button class="btn-primary" onclick="openAddDefaultBudget()" style="width:auto;padding:10px 24px">➕ Add Category</button>
     </div>`;
   } else {
@@ -685,4 +685,6 @@ function checkBudgetAfterTx(tx){
   else if(pct>=80){showToast(`🟡 ${tx.category.replace(/^\S+\s/,'')} budget at ${pct.toFixed(0)}% — watch out!`,'warn');}
   renderBudgetHomePanel();
 }
+
+
 

@@ -1,10 +1,10 @@
-// ═══════════════════════════════════════════════════════════════════
+﻿// ═══════════════════════════════════════════════════════════════════
 
 // ═══════════════════════════════════════════════════════════════════
-// ABIX DEMO DATA LOADER — Full Feature Coverage
+// Lumi DEMO DATA LOADER — Full Feature Coverage
 // Injected at app init. Clears existing data and loads fresh demo.
 // ═══════════════════════════════════════════════════════════════════
-function loadAbixDemoData() {
+function loadLumiDemoData() {
   const TODAY = '2026-03-08';
   const demo = {
     settings: { currency: '₱|PHP', userProfile: null },
@@ -201,11 +201,13 @@ function loadAbixDemoData() {
 // ── Reset to demo data (callable from Settings) ──
 function resetToDemoData() {
   if (!confirm('Reset all data to demo? This will erase your current records.')) return;
-  const demoDb = loadAbixDemoData();
+  const demoDb = loadLumiDemoData();
   db = { ...db, ...demoDb };
   saveDB();
   showToast('✅ Demo data loaded!', 'success');
   renderHome();
   showScreen('home');
 }
+
+
 

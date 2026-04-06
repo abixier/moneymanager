@@ -1,9 +1,104 @@
 // ===== REDESIGNED PLANNED TAB =====
+// ADDED: pagination state for planned tabs
+const PP_PAGE_SIZE = 10;
+const _ppPage = { upcoming: 0, done: 0, converted: 0, skipped: 0 };
+// ADDED — Planned Payment confirm modals (reuse modal-goal-status shell + _gscCallback)
+function _ppConfirmCancel(id){
+  const p=db.planned.find(x=>x.id===id); if(!p) return;
+  const acc=db.accounts.find(a=>a.id===p.accountId);
+  const amtColor=p.type==='expense'?'var(--rose)':p.type==='income'?'var(--emerald)':'var(--blue)';
+  const catName=p.category.replace(/^\S+\s/,'');
+
+  document.getElementById('gsc-title').innerHTML=`✕ Cancel <strong>${esc(catName)}</strong>`;
+  document.getElementById('gsc-body').innerHTML=`
+    <div style="background:var(--bg3);border-radius:10px;padding:12px 14px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0">
+        <span style="color:var(--text3)">Amount</span>
+        <span style="font-weight:700;color:${amtColor}">${fmt(p.amount)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0">
+        <span style="color:var(--text3)">Date</span>
+        <span style="font-weight:600">${fmtDate(p.date)}</span>
+      </div>
+      ${acc?`<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0">
+        <span style="color:var(--text3)">Account</span>
+        <span style="font-weight:600">${esc(acc.name)}</span>
+      </div>`:''}
+    </div>
+    <div style="padding:10px 12px;background:var(--amber-bg);border-radius:8px;font-size:12px;font-weight:600;color:var(--amber)">
+      This will cancel the payment. You can restore it later from the Cancelled tab.
+    </div>`;
+
+  const btn=document.getElementById('gsc-confirm-btn');
+  btn.textContent='Cancel Payment';
+  btn.style.background='#F59E0B';
+  btn.style.color='#fff';
+
+  _gscCallback=()=>{ cancelPlannedPayment(id); closePlannedDetail(); };
+  openModal('modal-goal-status');
+  if(typeof _initModalSwipe==='function') _initModalSwipe('modal-goal-status');
+}
+
+function _ppConfirmRestore(id){
+  const p=db.planned.find(x=>x.id===id); if(!p) return;
+  const acc=db.accounts.find(a=>a.id===p.accountId);
+  const amtColor=p.type==='expense'?'var(--rose)':p.type==='income'?'var(--emerald)':'var(--blue)';
+  const catName=p.category.replace(/^\S+\s/,'');
+
+  document.getElementById('gsc-title').innerHTML=`↩ Restore <strong>${esc(catName)}</strong>`;
+  document.getElementById('gsc-body').innerHTML=`
+    <div style="background:var(--bg3);border-radius:10px;padding:12px 14px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0">
+        <span style="color:var(--text3)">Amount</span>
+        <span style="font-weight:700;color:${amtColor}">${fmt(p.amount)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0">
+        <span style="color:var(--text3)">Date</span>
+        <span style="font-weight:600">${fmtDate(p.date)}</span>
+      </div>
+      ${acc?`<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0">
+        <span style="color:var(--text3)">Account</span>
+        <span style="font-weight:600">${esc(acc.name)}</span>
+      </div>`:''}
+    </div>
+    <div style="padding:10px 12px;background:var(--blue-bg);border-radius:8px;font-size:12px;font-weight:600;color:var(--blue)">
+      This will restore the payment to Upcoming status.
+    </div>`;
+
+  const btn=document.getElementById('gsc-confirm-btn');
+  btn.textContent='Restore to Upcoming';
+  btn.style.background='#3B82F6';
+  btn.style.color='#fff';
+
+  _gscCallback=()=>{ restorePlannedPayment(id); };
+  openModal('modal-goal-status');
+  if(typeof _initModalSwipe==='function') _initModalSwipe('modal-goal-status');
+}
+function _ppPaginationHTML(tab, total, page){
+  if(total <= PP_PAGE_SIZE) return '';
+  const pages = Math.ceil(total / PP_PAGE_SIZE);
+  const from  = page * PP_PAGE_SIZE + 1;
+  const to    = Math.min((page + 1) * PP_PAGE_SIZE, total);
+  const chevL = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 19-7-7 7-7"/></svg>`;
+  const chevR = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>`;
+  return `<div class="goal-pagination">
+    <button class="goal-pagination-btn" ${page===0?'disabled':''} onclick="_ppSetPage('${tab}',${page-1})">${chevL}</button>
+    <div class="goal-pagination-info">${from}–${to} of ${total}</div>
+    <button class="goal-pagination-btn" ${page>=pages-1?'disabled':''} onclick="_ppSetPage('${tab}',${page+1})">${chevR}</button>
+  </div>`;
+}
+function _ppSetPage(tab, page){
+  _ppPage[tab] = page;
+  renderPlannedScreenStandalone ? renderPlannedScreenStandalone() : renderPlannedTab();
+  const el = document.getElementById('planned-scroll-outer') || document.getElementById('goals-scroll-outer');
+  if(el) el.scrollTop = 0;
+}
 // ── Planned Payments current tab state ──
 let currentPlannedScreenTab = 'upcoming';
 
 function switchPlannedTab(tab, btn){
   currentPlannedScreenTab = tab;
+  Object.keys(_ppPage).forEach(k => _ppPage[k] = 0);
   document.querySelectorAll('.pp-tab').forEach(t => t.classList.remove('active'));
   if(btn) btn.classList.add('active');
   window._ppSearch = ''; window._ppTypeFilter = 'all';
@@ -31,9 +126,8 @@ function renderPlannedTab(){
   const skipped=allManual.filter(p=>p.status==='skipped'||p.status==='cancelled').sort((a,b)=>b.date.localeCompare(a.date));
 
   // Update tab counts
-  const overdueCount = pending.filter(p=>p.date<t).length;
   const urgentBadge = document.getElementById('pp-tab-count-upcoming');
-  if(urgentBadge){ if(overdueCount>0){urgentBadge.textContent=overdueCount;urgentBadge.style.display='inline-flex';}else urgentBadge.style.display='none'; }
+  if(urgentBadge){ if(pending.length>0){urgentBadge.textContent=pending.length;urgentBadge.style.display='inline-flex';}else urgentBadge.style.display='none'; }
 
   if(!allManual.length){
     el.innerHTML=`<div class="empty"><div class="empty-icon">📅</div><p>No planned payments yet.<br>Tap <strong>+ Add New</strong> to schedule one.</p></div>`;
@@ -83,7 +177,6 @@ function renderPlannedTab(){
 
     const tc=p.type==='expense'?'expense':p.type==='income'?'income':'transfer';
     const typeLabel=p.type==='expense'?'Expense':p.type==='income'?'Income':'Transfer';
-    const sign=p.type==='expense'?'−':p.type==='income'?'+':'⇄';
     const amtColor=p.type==='expense'?'var(--rose)':p.type==='income'?'var(--emerald)':'var(--blue)';
     const accentBg=p.type==='expense'?'background:linear-gradient(135deg,rgba(225,29,72,.12),rgba(255,107,138,.08));border:1px solid rgba(225,29,72,.15)':p.type==='income'?'background:linear-gradient(135deg,rgba(0,200,151,.12),rgba(0,255,170,.08));border:1px solid rgba(0,200,151,.15)':'background:linear-gradient(135deg,rgba(59,130,246,.12),rgba(99,102,241,.08));border:1px solid rgba(59,130,246,.15)';
     const catName=p.category.replace(/^\S+\s/,'');
@@ -108,14 +201,23 @@ function renderPlannedTab(){
     // Pay pill color: #22c55e for expense, blue for income, amber for transfer — matches rc-pay-pill
     const payPillColor = p.type==='income' ? '#22c55e' : p.type==='transfer' ? 'var(--amber)' : '#22c55e';
     const payLabel = p.type==='income' ? 'Received' : p.type==='transfer' ? 'Transfer' : 'Pay Now';
+    const RESTORE_ICO_SM='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>';
 
     // Dim pill if > 14 days out (low urgency)
     const pillOpacity = (!isOverdue && !isToday && daysUntil > 14) ? '.55' : '1';
-    const actionBtn = showActions ? `<div style="display:flex;align-items:center" onclick="event.stopPropagation()">
-      <button class="rc-pay-pill" style="background:${payPillColor};opacity:${pillOpacity}" onclick="openConfirmPlanned('${p.id}')">
-        ${payLabel}
-      </button>
-    </div>` : '';
+    const actionBtn = showActions
+      ? isCancelled
+        ? `<div style="display:flex;align-items:center;margin-top:10px" onclick="event.stopPropagation()">
+            <button class="rc-pay-pill" style="background:#3B82F6;opacity:1;display:flex;align-items:center;gap:5px" onclick="_ppConfirmRestore('${p.id}')">
+              ${RESTORE_ICO_SM} Restore
+            </button>
+          </div>`
+        : `<div style="display:flex;align-items:center" onclick="event.stopPropagation()">
+            <button class="rc-pay-pill" style="background:${payPillColor};opacity:${pillOpacity}" onclick="openConfirmPlanned('${p.id}')">
+              ${payLabel}
+            </button>
+          </div>`
+      : '';
 
     return `<div class="pp-card ${statusCls}" style="border-left-color:${borderColor}${cardBg}" onclick="openPlannedDetail('${p.id}')">
 
@@ -131,7 +233,7 @@ function renderPlannedTab(){
         <!-- Right side: universal status badge — every card always has context -->
         <div style="flex-shrink:0">
           ${isOverdue
-            ? `<span style="background:${daysOverdue>=7?'rgba(225,29,72,.25)':'var(--rose-bg)'};color:var(--rose);border:1px solid ${daysOverdue>=7?'rgba(225,29,72,.4)':'rgba(225,29,72,.2)'};border-radius:6px;padding:2px 7px;font-size:9px;font-weight:800;white-space:nowrap">${daysOverdue > 0 ? daysOverdue+'d overdue' : 'Overdue'}</span>`
+            ? `<span class="py-overdue-badge-wrap"><span class="py-overdue-pulse-ring"></span><span style="background:${daysOverdue>=7?'rgba(225,29,72,.25)':'var(--rose-bg)'};color:var(--rose);border:1px solid ${daysOverdue>=7?'rgba(225,29,72,.4)':'rgba(225,29,72,.2)'};border-radius:6px;padding:2px 7px;font-size:9px;font-weight:800;white-space:nowrap">${daysOverdue > 0 ? daysOverdue+'d overdue' : 'Overdue'}</span></span>`
             : isToday
             ? `<span style="background:var(--amber-bg);color:var(--amber);border:1px solid rgba(245,158,11,.25);border-radius:6px;padding:2px 7px;font-size:9px;font-weight:800">Due today</span>`
             : isDone
@@ -147,7 +249,7 @@ function renderPlannedTab(){
       </div>
 
       <!-- Row 2: Amount hero — below icon, full width, same as rc-amount -->
-      <div style="font-family:var(--font);font-size:22px;font-weight:800;letter-spacing:-1px;line-height:1;color:${amtColor};margin-bottom:10px">${sign}${fmt(p.amount)}</div>
+      <div style="font-family:var(--font);font-size:22px;font-weight:800;letter-spacing:-1px;line-height:1;color:${amtColor};margin-bottom:10px">${fmt(p.amount)}</div>
 
       <!-- Row 3: Date pill (bg by status) + description + account -->
       <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:${showActions?'10px':'0'}">
@@ -179,32 +281,30 @@ function renderPlannedTab(){
   if(tab === 'upcoming'){
     if(pending.length){
       html+=`<div class="pp-summary-strip">
-        <div class="pp-sum-card"><div class="pp-sum-val" style="color:var(--blue)">${pending.length}</div><div class="pp-sum-lbl">Pending</div></div>
-        <div class="pp-sum-card"><div class="pp-sum-val" style="color:var(--rose)">−${fmtK(totalExpense)}</div><div class="pp-sum-lbl">Expenses</div></div>
-        <div class="pp-sum-card"><div class="pp-sum-val" style="color:var(--emerald)">+${fmtK(totalIncome)}</div><div class="pp-sum-lbl">Income</div></div>
+        <div class="pp-sum-card"><div class="pp-sum-val" style="color:var(--rose)">${fmtK(totalExpense)}</div><div class="pp-sum-lbl">Expenses</div></div>
+        <div class="pp-sum-card"><div class="pp-sum-val" style="color:var(--emerald)">${fmtK(totalIncome)}</div><div class="pp-sum-lbl">Income</div></div>
       </div>`;
-      html+=`<div class="pp-list">${pending.map(p=>renderCard(p,true)).join('')}</div>`;
+      const _upPage = _ppPage.upcoming || 0;
+      const _upPaged = pending.slice(_upPage * PP_PAGE_SIZE, (_upPage + 1) * PP_PAGE_SIZE);
+      html += `<div class="pp-list">${_upPaged.map(p=>renderCard(p,true)).join('')}</div>`;
+      html += _ppPaginationHTML('upcoming', pending.length, _upPage);
     } else {
       html=`<div class="empty"><div class="empty-icon">✅</div><p>No upcoming planned payments.</p></div>`;
     }
   } else if(tab === 'done'){
     if(done.length){
-      html=`<div class="pp-list">${done.slice(0,30).map(p=>{
-        const linkedTx=db.transactions.find(t=>t.fromPlanned===p.id);
-        const viewTxLink=linkedTx?`<div style="margin-top:8px" onclick="event.stopPropagation()">
-          <button onclick="openEditTx('${linkedTx.id}')" style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);font-size:11px;font-weight:700;color:var(--text2);cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:space-between">
-            <span>View Transaction</span>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg>
-          </button>
-        </div>`:'';
-        return renderCard(p,false)+viewTxLink;
-      }).join('')}</div>`;
+      const _dnPage = _ppPage.done || 0;
+      const _dnPaged = done.slice(_dnPage * PP_PAGE_SIZE, (_dnPage + 1) * PP_PAGE_SIZE);
+      html = `<div class="pp-list">${_dnPaged.map(p=>renderCard(p,false)).join('')}</div>`;
+      html += _ppPaginationHTML('done', done.length, _dnPage);
     } else {
       html=`<div class="empty"><div class="empty-icon">📋</div><p>No completed payments yet.</p></div>`;
     }
   } else if(tab === 'converted'){
     if(converted.length){
-      html=`<div class="pp-list">${converted.map(p=>{
+      const _cvPage = _ppPage.converted || 0;
+      const _cvPaged = converted.slice(_cvPage * PP_PAGE_SIZE, (_cvPage + 1) * PP_PAGE_SIZE);
+      html = `<div class="pp-list">${_cvPaged.map(p=>{
         const py=db.payables.find(x=>x.id===p.convertedToPayable);
         const pyProgress = py ? (() => {
           const paid = py.paidAmount||0;
@@ -227,7 +327,6 @@ function renderPlannedTab(){
         })() : '';
         const pyBadge=py?`<div style="margin-top:8px;background:var(--amber-bg);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:7px 10px;font-size:11px;color:var(--amber);font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer" onclick="openPayableDetail('${py.id}')"><div style="display:flex;align-items:center;gap:6px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg> Debt: <strong>${esc(py.name)}</strong></div><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8.25 4.5 7.5 7.5-7.5 7.5"/></svg></div>${pyProgress}`:'';
         const tc=p.type==='expense'?'expense':p.type==='income'?'income':'transfer';
-        const sign=p.type==='expense'?'−':p.type==='income'?'+':'⇄';
         const typeLabel=p.type==='expense'?'Expense':p.type==='income'?'Income':'Transfer';
         const acc=db.accounts.find(a=>a.id===p.accountId);
         return `<div class="pp-card is-done" style="border-left-color:#F59E0B;background:rgba(245,158,11,.02);opacity:1;cursor:${py?'pointer':'default'}" ${py?`onclick="openPayableDetail('${py.id}')"`:''}>
@@ -236,7 +335,7 @@ function renderPlannedTab(){
             <span style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;padding:3px 9px;border-radius:99px;background:var(--amber-bg);color:var(--amber)">💳 Converted</span>
           </div>
           <div class="pp-cat">${esc(p.category)}</div>
-          <div class="pp-amount ${tc}">${sign}${fmt(p.amount)}</div>
+          <div class="pp-amount ${tc}">${fmt(p.amount)}</div>
           <div class="pp-meta-row">${acc?`<span>🏦 ${esc(acc.name)}</span>`:''}${p.desc?`<span>• ${esc(p.desc)}</span>`:''}</div>
           <div class="pp-status-pill upcoming" style="background:var(--amber-bg);color:var(--amber);border-color:rgba(245,158,11,.2)">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg>
@@ -245,27 +344,112 @@ function renderPlannedTab(){
           ${pyBadge}
         </div>`;
       }).join('')}</div>`;
+      html += _ppPaginationHTML('converted', converted.length, _cvPage);
     } else {
-      html=`<div class="empty"><div class="empty-icon">💳</div><p>No converted payments yet.<br><span style="font-size:11px;color:var(--text3)">Use "Convert to Debt" on a planned payment to track it as an installment bill.</span></p></div>`;
+      html=`<div class="empty"><div class="empty-icon" style="display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:18px;background:var(--bg3);border:1px solid var(--border);margin:0 auto 12px"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"/></svg></div><p>No converted payments yet.<br><span style="font-size:11px;color:var(--text3)">Use "Convert to Debt" on a planned payment to track it as an installment bill.</span></p></div>`
     }
   } else {
     if(skipped.length){
-      const RESTORE_ICO='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3"/></svg>';
-      html=`<div class="pp-list">${skipped.map(p=>{
-        const card=renderCard(p,false);
-        const restore=`<div style="margin-top:8px" onclick="event.stopPropagation()">
-          <button onclick="restorePlannedPayment('${p.id}')" style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid rgba(59,130,246,.2);background:var(--blue-bg);font-size:11px;font-weight:700;color:var(--blue);cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:5px">
-            ${RESTORE_ICO} Restore to Upcoming
-          </button>
-        </div>`;
-        return card+restore;
-      }).join('')}</div>`;
+      const _skPage = _ppPage.skipped || 0;
+      const _skPaged = skipped.slice(_skPage * PP_PAGE_SIZE, (_skPage + 1) * PP_PAGE_SIZE);
+      html = `<div class="pp-list">${_skPaged.map(p=>renderCard(p,true)).join('')}</div>`;
+      html += _ppPaginationHTML('skipped', skipped.length, _skPage);
     } else {
       html=`<div class="empty"><div class="empty-icon">⏭</div><p>No cancelled payments.</p></div>`;
     }
   }
 
   el.innerHTML=html;
+  _ppRunAnimations(el);
+}
+
+
+
+function _ppRunAnimations(el) {
+  if(typeof _animateCounter !== 'function') return;
+
+  function _animatePpAmount(node, target, duration){
+    if(!node) return;
+    const sym = (typeof getCurrencyConfig==='function' && getCurrencyConfig().symbol) ? getCurrencyConfig().symbol : '₱';
+    const rawVal = typeof parseAmount==='function' ? parseAmount(target) : 0;
+    const absVal = Math.abs(rawVal);
+    const STEPS = 22;
+    const frames = [];
+    for(let i=0;i<=STEPS;i++){
+      const p = i / STEPS;
+      const ease = 1 - Math.pow(1 - p, 4);
+      let val = absVal * ease;
+      if (p < 0.85) {
+        const mag = absVal > 10000 ? 100 : absVal > 1000 ? 10 : 1;
+        val = Math.round(val / mag) * mag;
+      } else {
+        val = Math.round(val * 100) / 100;
+      }
+      frames.push(val);
+    }
+    const unique = frames.filter((v,i)=>i===0||v!==frames[i-1]);
+    let fi = 0;
+    const startTime = performance.now();
+    const stepDur = duration / unique.length;
+    function tick(now){
+      const elapsed = now - startTime;
+      const targetIdx = Math.min(unique.length-1, Math.floor(elapsed / stepDur));
+      if(targetIdx > fi){
+        fi = targetIdx;
+        if(fi < unique.length - 1){
+          const formatted = typeof fmtAbs==='function' ? fmtAbs(unique[fi]) : unique[fi].toLocaleString('en-US');
+          node.textContent = sym + formatted;
+        }
+      }
+      if(fi < unique.length - 1){
+        requestAnimationFrame(tick);
+      } else {
+        node.textContent = target;
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // STEP 0: Zero all animated elements synchronously before delay fires
+  // Summary strip values (Pending count, Expenses, Income)
+  el.querySelectorAll('.pp-sum-val').forEach(function(node) {
+    const raw = node.textContent.trim();
+    if(!raw) return;
+    node.dataset.ppRollup = raw;
+    const sym = raw.match(/[₱$€£¥₩]/)?.[0] || '';
+    node.textContent = sym ? (sym + '0') : '0';
+  });
+
+  // Card amount heroes — all tabs
+  el.querySelectorAll('.pp-card [style*="font-size:22px"], .pp-card .pp-amount').forEach(function(node) {
+    const raw = node.textContent.trim();
+    if(!raw || raw === '₱0' || raw === '₱0.00') return;
+    node.dataset.ppRollup = raw;
+    const sym  = raw.match(/[₱$€£¥₩]/)?.[0] || '';
+    node.textContent = sym + '0';
+  });
+
+  // STEP 1: Summary strip — Wave A (280ms)
+  setTimeout(function() {
+    el.querySelectorAll('.pp-sum-val[data-pp-rollup]').forEach(function(node) {
+      const target = node.dataset.ppRollup;
+      delete node.dataset.ppRollup;
+      if(target.match(/[₱$€£¥₩]/)) _animatePpAmount(node, target, 600);
+      else _animateCounter(node, target, 600);
+    });
+  }, 280);
+
+  // STEP 2: Card amounts — Wave B (360ms, staggered)
+  setTimeout(function() {
+    const amtEls = Array.from(el.querySelectorAll('[data-pp-rollup]'));
+    amtEls.forEach(function(node, i) {
+      setTimeout(function() {
+        const target = node.dataset.ppRollup;
+        delete node.dataset.ppRollup;
+        _animatePpAmount(node, target, 500);
+      }, i * 30);
+    });
+  }, 360);
 }
 
 
@@ -288,7 +472,6 @@ function openPlannedDetail(id) {
   const daysOverdue = isOverdue ? Math.floor((new Date(t+'T00:00:00')-new Date(p.date+'T00:00:00'))/(1000*60*60*24)) : 0;
 
   const typeLabel = p.type==='expense'?'Expense':p.type==='income'?'Income':'Transfer';
-  const sign      = p.type==='expense'?'−':p.type==='income'?'+':'⇄';
   const amtColor  = p.type==='expense'?'var(--rose)':p.type==='income'?'var(--emerald)':'var(--blue)';
   const accentBg  = p.type==='expense'?'background:linear-gradient(135deg,rgba(225,29,72,.12),rgba(255,107,138,.08));border:1px solid rgba(225,29,72,.15)':p.type==='income'?'background:linear-gradient(135deg,rgba(0,200,151,.12),rgba(0,255,170,.08));border:1px solid rgba(0,200,151,.15)':'background:linear-gradient(135deg,rgba(59,130,246,.12),rgba(99,102,241,.08));border:1px solid rgba(59,130,246,.15)';
   const catName   = p.category.replace(/^\S+\s/,'');
@@ -309,11 +492,11 @@ function openPlannedDetail(id) {
           <div style="font-size:16px;font-weight:900;letter-spacing:-.4px;color:var(--text)">${esc(catName)}</div>
           ${acc ? `<div style="font-size:11px;color:var(--text3);margin-top:2px">${esc(acc.name)}${toAcc?' → '+esc(toAcc.name):''}</div>` : ''}
         </div>
-        <div style="font-family:var(--font);font-size:22px;font-weight:900;color:${amtColor};letter-spacing:-.8px;flex-shrink:0">${sign}${fmt(p.amount)}</div>
+        <div style="font-family:var(--font);font-size:22px;font-weight:900;color:${amtColor};letter-spacing:-.8px;flex-shrink:0">${fmt(p.amount)}</div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--bg3);border-radius:12px;overflow:hidden;border:1px solid var(--border)">
         <div style="padding:10px 8px;text-align:center;border-right:1px solid var(--border)">
-          <div style="font-family:var(--font);font-size:12px;font-weight:800;color:${amtColor}">${sign}${fmt(p.amount)}</div>
+          <div style="font-family:var(--font);font-size:12px;font-weight:800;color:${amtColor}">${fmt(p.amount)}</div>
           <div style="font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-top:2px">Amount</div>
         </div>
         <div style="padding:10px 8px;text-align:center;border-right:1px solid var(--border)">
@@ -343,7 +526,7 @@ function openPlannedDetail(id) {
     <div style="background:var(--card);border-radius:14px;border:1px solid var(--border);overflow:hidden">
       <div class="rc-info-row"><span class="rc-info-label">Category</span><span class="rc-info-value" style="display:inline-flex;align-items:center;gap:5px">${heroIcSm} <span>${esc(catName)}</span></span></div>
       <div class="rc-info-row"><span class="rc-info-label">Type</span><span class="rc-info-value">${typeLabel}</span></div>
-      <div class="rc-info-row"><span class="rc-info-label">Amount</span><span class="rc-info-value" style="font-family:var(--mono);color:${amtColor}">${sign}${fmt(p.amount)}</span></div>
+      <div class="rc-info-row"><span class="rc-info-label">Amount</span><span class="rc-info-value" style="font-family:var(--mono);color:${amtColor}">${fmt(p.amount)}</span></div>
       <div class="rc-info-row"><span class="rc-info-label">Scheduled</span><span class="rc-info-value">${fmtDate(p.date)}</span></div>
       <div class="rc-info-row"><span class="rc-info-label">Account</span><span class="rc-info-value">${acc ? esc(acc.name) : '—'}${toAcc ? ' → '+esc(toAcc.name) : ''}</span></div>
       ${p.desc ? `<div class="rc-info-row"><span class="rc-info-label">Notes</span><span class="rc-info-value" style="max-width:60%;text-align:right">${esc(p.desc)}</span></div>` : ''}
@@ -356,7 +539,7 @@ function openPlannedDetail(id) {
   const actionsEl = document.getElementById('pp-detail-actions');
   if (actionsEl) {
     let btns = '';
-    if (isPending) btns += `<button onclick="cancelPlannedPayment('${id}');closePlannedDetail();" style="flex:1;padding:11px;border-radius:12px;border:none;background:#F59E0B;color:#fff;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">${STOP_ICO} Cancel</button>`;
+    if (isPending) btns += `<button onclick="_ppConfirmCancel('${id}')" style="flex:1;padding:11px;border-radius:12px;border:none;background:#F59E0B;color:#fff;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">${STOP_ICO} Cancel</button>`;
     btns += `<button onclick="deletePlannedById('${id}');closePlannedDetail();" style="flex:1;padding:11px;border-radius:12px;border:none;background:#E11D48;color:#fff;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">${DEL_ICO} Delete</button>`;
     actionsEl.innerHTML = btns;
   }

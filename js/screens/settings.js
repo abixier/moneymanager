@@ -1,4 +1,4 @@
-// ===== PERIOD SETTERS =====
+﻿// ===== PERIOD SETTERS =====
 function setPeriod(p,btn){currentPeriod=p;document.querySelectorAll('#home-period-tabs .period-tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');renderHome();}
 function setTxPeriod(p,btn){
   currentTxPeriod=p;
@@ -294,7 +294,7 @@ function _refreshDecimalDisplay() {
     el.textContent = `With cents · e.g. ${eg}`;
   }
 }
-function exportData(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`abix-backup-${today()}.json`;a.click();showToast('Data exported! 📤');}
+function exportData(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`lumi-backup-${today()}.json`;a.click();showToast('Data exported! 📤');}
 function importData(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const data=JSON.parse(ev.target.result);if(data.accounts&&data.transactions){
   // Restore ALL fields; fill any missing with safe defaults
   db = {
@@ -452,3 +452,4 @@ function loadPrivacyToggles() {
                 priv.cards    && priv.accounts     && priv.transactions;
   set('priv-all', allOn);
 }
+

@@ -18,7 +18,7 @@ function openCalcSheet() {
   document.getElementById('calc-sheet-overlay').style.display = 'block';
   document.getElementById('calc-sheet').style.display = 'block';
   // scroll the parent modal to top
-  const modalId = targetId === 'pl-amount' ? '#modal-planned .modal' : '#modal-tx .modal';
+  const modalId = targetId === 'pl-amount' ? '#modal-planned .modal' : targetId === 'pay-amount' ? '#modal-pay-payable .modal' : targetId === 'recur-amount'  ? '#modal-recur .modal' : '#modal-tx .modal';
   const modal = document.querySelector(modalId);
   if (modal) modal.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -46,6 +46,10 @@ function calcConfirm() {
     // trigger appropriate balance check
     if (targetId === 'pl-amount') {
       if (typeof checkPlannedBalance === 'function') checkPlannedBalance();
+    } else if (targetId === 'pay-amount') {
+      if (typeof checkPayableWarning === 'function') checkPayableWarning();
+    } else if (targetId === 'py-total') {
+      // no-op — savePayable validates on submit
     } else {
       if (typeof checkBalanceWarning === 'function') checkBalanceWarning();
     }

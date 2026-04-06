@@ -191,7 +191,12 @@ function openAddPayable(){
   dismissFormVAI('payable');
   const vInp=document.getElementById('payable-vai-input');if(vInp)vInp.value='';
   _buildPyAccountPicker('');
+  // Show credit-to-account toggle for new debts
+  const _ctg=document.getElementById('py-credit-toggle-group');if(_ctg)_ctg.style.display='';
+  document.getElementById('py-credit-to-account').value='no';
+  _renderPyCreditToggle();
   openModal('modal-payable');
+  if (typeof _initModalSwipe === 'function') _initModalSwipe('modal-payable');
 }
 
 function openEditPayable(id){
@@ -218,7 +223,10 @@ function openEditPayable(id){
   dismissFormVAI('payable');
   const vInp=document.getElementById('payable-vai-input');if(vInp)vInp.value='';
   _buildPyAccountPicker(py.linkedAccount||'');
+  // Hide credit-to-account toggle for edits — loan inflow only applies at creation
+  const _ctg=document.getElementById('py-credit-toggle-group');if(_ctg)_ctg.style.display='none';
   openModal('modal-payable');
+  if (typeof _initModalSwipe === 'function') _initModalSwipe('modal-payable');
 }
 
 function savePayable(){
@@ -262,6 +270,28 @@ function savePayable(){
       });
     }
     db.payables.push(newPy);
+    // ── Loan Inflow: credit the borrowed amount to linked account ──
+    const creditToAcc = document.getElementById('py-credit-to-account').value === 'yes';
+    if(creditToAcc && linkedAccount && totalAmount > 0){
+      const acc = db.accounts.find(a => a.id === linkedAccount);
+      if(acc){
+        acc.balance += totalAmount;
+        const loanTx = {
+          id: uid(),
+          type: 'income',
+          amount: totalAmount,
+          category: '🏦 Loan Inflow',
+          accountId: linkedAccount,
+          date: today(),
+          desc: 'Loan received: ' + esc(name),
+          isLoanInflow: true,
+          payableId: newPy.id,
+          createdAt: Date.now()
+        };
+        db.transactions.unshift(loanTx);
+        addLog('created', 'Loan inflow: ' + esc(name) + ' ' + fmt(totalAmount), loanTx.id, 'transaction');
+      }
+    }
   }
   saveDB();closeModal('modal-payable');
   showToast(editingPayableId?'Debt updated! 💳':'Debt added! 💳');
@@ -298,7 +328,7 @@ function autoSchedulePayable(py){
   }
   if(added>0){
     saveDB();
-    setTimeout(()=>showToast(`📅 Auto-scheduled ${added} payment${added>1?'s':''} to your planner!`,'success'),500);
+    setTimeout(()=>showToast(`Upcoming payments added to your planner!`,'success'),500);
     updateOverdueBadge();renderHome();
     if(document.getElementById('screen-reports')?.classList.contains('active'))renderCashflowReport();
   }
@@ -395,77 +425,83 @@ function openPayableDetail(id){
   payBtn.onclick=function(){openPayPayable(id);};
   payBtn.style.display=py.status==='paid'?'none':'flex';
 
-  // ── Hero — redesigned, consistent with app design tokens ──────────
+  // ── Hero — Redesigned as py-card-v2 to match active tab ─────────
   const typeLabel=(PAYABLE_TYPES[py.type]||('📋 '+py.type)).split(' ').slice(1).join(' ');
   const typeIconSvg=PY_TYPE_ICONS[py.type]||PY_TYPE_ICONS.other;
+  const isPaid = py.status === 'paid';
 
-  // Status pill helper
-  function statusPill(){
-    if(py.status==='paid')
-      return '<span class="py-status-pill is-paid"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.75l6 6 9-13.5"/></svg> Fully Paid</span>';
-    if(overdueCount>0)
-      return '<span class="py-status-pill is-overdue"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m0 4.5h.007v.008H12v-.008Z"/></svg> '+overdueCount+' Overdue</span>';
-    return '<span class="py-status-pill is-active"><svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3" fill="currentColor"/></svg> Active</span>';
+  // Next due text for top right — use exact pill from active cards
+  let nextDueText = '';
+  if (!isPaid && nextUnpaid) {
+    if (overdueCount > 0) {
+      nextDueText = 
+        '<span class="py-overdue-badge-wrap">' +
+        '<span class="py-overdue-pulse-ring"></span>' +
+        '<span style="background:var(--rose-bg);color:var(--rose);border:1px solid rgba(225,29,72,.25);border-radius:6px;padding:3px 9px;font-size:9px;font-weight:800;white-space:nowrap;display:inline-flex;align-items:center;gap:4px">' +
+        '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m0 4.5h.007v.008H12v-.008Z"/></svg>' +
+        overdueCount + ' overdue' +
+        '</span></span>';
+    } else {
+      nextDueText = '<span style="color:var(--text3);font-size:9px;font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:3px">' +
+        '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:2px"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5"/></svg>' +
+        'Due ' + fmtShortDate(nextUnpaid.date) + '</span>';
+    }
   }
 
-  const heroHtml=
-    '<div class="py-detail-hero">'+
+  const roseColor = 'var(--rose)';
+  const iconBg = 'background:linear-gradient(135deg,rgba(225,29,72,.13),rgba(255,107,138,.08));border:1px solid rgba(225,29,72,.2)';
+  const heroIconSvg = typeIconSvg.replace('width="20"', 'width="22"').replace('height="20"', 'height="22"');
 
-      // Row 1: type pill + status
-      '<div class="py-hero-toprow">'+
-        '<div class="py-hero-type-badge" style="--type-color:'+typeColor+'">'+
-          '<span class="py-hero-type-ico">'+typeIconSvg+'</span>'+
-          '<span class="py-hero-type-lbl">'+typeLabel+'</span>'+
-        '</div>'+
-        statusPill()+
-      '</div>'+
+  // Build the card HTML natively mimicking _pyBuildV2CardHTML logic but tailored for detail view
+  let heroHtml=
+    '<div style="cursor:default; margin:0; padding:10px 0">' +
+      // Row 1: icon + type label + name + status badge (just like active debts)
+      '<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">' +
+        '<div style="width:44px;height:44px;border-radius:12px;' + iconBg + ';display:flex;align-items:center;justify-content:center;flex-shrink:0;color:' + roseColor + '">' +
+          heroIconSvg +
+        '</div>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);margin-bottom:4px">' + typeLabel + '</div>' +
+          '<div style="font-size:15px;font-weight:800;letter-spacing:-.3px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(py.name) + '</div>' +
+        '</div>' +
+        '<div style="flex-shrink:0">' + nextDueText + '</div>' +
+      '</div>' +
+      
+      // Amount remaining
+      '<div class="py-v2-remaining" data-rollup-target="' + (py.remaining || 0) + '" style="color:' + barColor + '">' + fmt(py.remaining || 0) + '</div>' +
+      '<div class="py-v2-of">of ' + fmt(py.totalAmount) + ' total</div>' +
 
-      // Row 2: debt name
-      '<div class="py-detail-name">'+esc(py.name)+'</div>'+
+      // Progress bar
+      '<div class="py-v2-bar-wrap">' +
+        '<div class="py-v2-bar" data-pct="' + pct.toFixed(2) + '" style="background:' + barColor + ';--bar-pct:0"></div>' +
+      '</div>' +
 
-      // Row 3: remaining amount (hero number)
-      '<div class="py-detail-remaining" style="color:'+typeColor+'">'+fmt(py.remaining||0)+'</div>'+
-      '<div class="py-detail-of">of '+fmt(py.totalAmount)+' remaining</div>'+
-
-      // Row 4: progress bar + pct
-      '<div class="py-detail-bar-wrap"><div class="py-detail-bar" style="width:'+pct.toFixed(1)+'%;background:'+barColor+'"></div></div>'+
-      '<div class="py-detail-bar-foot">'+
-        '<span style="color:'+barColor+';font-weight:800">'+pct.toFixed(0)+'% paid</span>'+
-        (py.interestRate>0?'<span style="color:var(--text3)">'+py.interestRate+'% p.a.</span>':'')+
-      '</div>'+
-
-      // Row 5: stats grid (4 cols, like transaction detail cards)
-      '<div class="py-detail-stats">'+
-        '<div class="py-detail-stat">'+
-          '<div class="py-detail-stat-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.75 6 6 9-13.5"/></svg></div>'+
-          '<div class="py-detail-stat-val">'+paidCount+'/'+totalCount+'</div>'+
-          '<div class="py-detail-stat-lbl">PAID</div>'+
-        '</div>'+
-        '<div class="py-detail-stat" style="border-left:1px solid var(--border)">'+
-          '<div class="py-detail-stat-ico" style="color:'+(overdueCount>0?'var(--rose)':'var(--emerald)')+'"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m0 4.5h.007v.008H12v-.008Z"/></svg></div>'+
-          '<div class="py-detail-stat-val" style="color:'+(overdueCount>0?'var(--rose)':'var(--emerald)')+'">'+overdueCount+'</div>'+
-          '<div class="py-detail-stat-lbl">OVERDUE</div>'+
-        '</div>'+
-        '<div class="py-detail-stat" style="border-left:1px solid var(--border)">'+
-          '<div class="py-detail-stat-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg></div>'+
-          '<div class="py-detail-stat-val">'+(py.monthlyPayment?fmt(py.monthlyPayment):'—')+'</div>'+
-          '<div class="py-detail-stat-lbl">MONTHLY</div>'+
-        '</div>'+
-        '<div class="py-detail-stat" style="border-left:1px solid var(--border)">'+
-          '<div class="py-detail-stat-ico" style="color:var(--amber)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5"/></svg></div>'+
-          '<div class="py-detail-stat-val" style="color:var(--amber)">'+(nextUnpaid?fmtDate(nextUnpaid.date):(py.status==='paid'?'Done':'—'))+'</div>'+
-          '<div class="py-detail-stat-lbl">NEXT DUE</div>'+
-        '</div>'+
-      '</div>'+
-
-      // Overdue warning banner
-      (overdueCount>0
-        ?'<div class="py-detail-overdue-bar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>'+overdueCount+' payment'+(overdueCount>1?'s':'')+' overdue — tap Record Payment to catch up</div>'
-        :'')+
-
-    '</div>';
+      // Stats grid - styled like the dark outlined row in the Netflix reference
+      '<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-bottom:10px; border:1px solid var(--border); border-radius:12px; padding:10px 4px">' +
+        '<div class="py-v2-stat" style="border-right:1px solid var(--border)">' +
+          '<div class="py-v2-stat-val" data-rollup-target="' + pct.toFixed(0) + '%">' + pct.toFixed(0) + '%</div>' +
+          '<div class="py-v2-stat-lbl">PAID</div>' +
+        '</div>' +
+        '<div class="py-v2-stat" style="border-right:1px solid var(--border)">' +
+          '<div class="py-v2-stat-val">' + paidCount + '/' + totalCount + '</div>' +
+          '<div class="py-v2-stat-lbl">INSTALLS</div>' +
+        '</div>' +
+        '<div class="py-v2-stat" style="border-right:1px solid var(--border)">' +
+          '<div class="py-v2-stat-val">' + (py.monthlyPayment ? fmt(py.monthlyPayment) : '—') + '</div>' +
+          '<div class="py-v2-stat-lbl">MONTHLY</div>' +
+        '</div>' +
+        '<div class="py-v2-stat">' +
+          '<div class="py-v2-stat-val" data-rollup-target="' + (py.paidAmount || 0) + '" style="color:var(--emerald)">' + fmt(py.paidAmount || 0) + '</div>' +
+          '<div class="py-v2-stat-lbl">PAID SO FAR</div>' +
+        '</div>' +
+      '</div>';
+      
+  heroHtml += '</div>';
 
   document.getElementById('py-detail-hero').innerHTML=heroHtml;
+  
+  // Trigger number rollup & progress bar animations
+  if (typeof _pyRunAnimations === 'function') _pyRunAnimations();
 
   // Default to schedule tab
   document.querySelectorAll('.py-detail-tab').forEach(t=>t.classList.remove('active'));
@@ -585,7 +621,7 @@ function renderPyTab(tab){
       else if(isNext)
         badge='<span class="sched-badge upcoming" style="background:rgba(59,130,246,.15);color:#93c5fd">→ Next</span>';
       else
-        badge='<span class="sched-badge upcoming">Upcoming</span>';
+        badge='';
 
       html+=
         '<div class="py-sched-item'+(isPaid?' is-paid':isOverdue?' is-overdue':isNext?' is-next':'')+'">'+
@@ -715,4 +751,25 @@ function renderPyTab(tab){
       '</div>';
     content.innerHTML=html;
   }
+}
+
+// ── Credit-to-account toggle helpers ──────────────────────────────────────────
+function togglePyCreditToAccount(){
+  const h=document.getElementById('py-credit-to-account');
+  h.value = h.value==='yes'?'no':'yes';
+  _renderPyCreditToggle();
+  if(navigator.vibrate) navigator.vibrate(6);
+}
+function _renderPyCreditToggle(){
+  const on = document.getElementById('py-credit-to-account').value==='yes';
+  const el = document.getElementById('py-credit-toggle');
+  if(!el) return;
+  const w=44,h=24,r=h/2,dot=h-4;
+  const bg = on ? 'var(--emerald)' : 'var(--bg2)';
+  const border = on ? 'var(--emerald)' : 'var(--border)';
+  const dx = on ? (w-dot-3) : 3;
+  el.innerHTML = '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+
+    '<rect width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+bg+'" stroke="'+border+'" stroke-width="1"/>'+
+    '<circle cx="'+(dx+dot/2)+'" cy="'+h/2+'" r="'+(dot/2)+'" fill="#fff" style="transition:cx .2s"/>'+
+    '</svg>';
 }

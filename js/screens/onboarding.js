@@ -1,4 +1,4 @@
-// ═══════════════════════════════════════════════════════════
+﻿// ═══════════════════════════════════════════════════════════
 // ONBOARDING WIZARD v2 — Light mode, Heroicons, mobile-first
 // ═══════════════════════════════════════════════════════════
 
@@ -162,7 +162,7 @@ function _obSlideHtml(step){
             <svg width="36" height="36" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="white"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z"/></svg>
           </div>
           <div class="ob-kicker">Welcome to</div>
-          <div class="ob-title" style="font-size:30px"><span>Abix</span> Money Tracker</div>
+          <div class="ob-title" style="font-size:30px"><span>Lumi</span> Money Tracker</div>
           <div class="ob-body" style="margin-bottom:0">Your personal finance companion — track spending, plan ahead, and reach your money goals. Everything stays private on your device.</div>
         </div>
         <div class="ob-splash-rows">
@@ -256,7 +256,7 @@ function _obSlideHtml(step){
     case 'use': return `
       <div style="padding-top:8px">
         <div class="ob-kicker">Your Goals</div>
-        <div class="ob-title">How will you <span>use Abix?</span></div>
+        <div class="ob-title">How will you <span>use Lumi?</span></div>
         <div class="ob-body">We'll prioritize the right features and report types for your needs.</div>
         <div class="ob-cards" id="ob-use-cards">
           ${[
@@ -272,7 +272,7 @@ function _obSlideHtml(step){
               <div class="ob-card-sub">${sub}</div>
             </button>`).join('')}
         </div>
-        ${!obProfile.primaryUse ? `<div style="font-size:11px;color:#F59E0B;display:flex;align-items:center;gap:5px"><svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg> Please select how you'll use Abix to continue</div>` : ''}
+        ${!obProfile.primaryUse ? `<div style="font-size:11px;color:#F59E0B;display:flex;align-items:center;gap:5px"><svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg> Please select how you'll use Lumi to continue</div>` : ''}
       </div>`;
 
     // ── TOUR 1 ───────────────────────────────────────────
@@ -491,7 +491,7 @@ function tncAccept(){
 function tncDecline(){
   showConfirm(
     'Are you sure?',
-    'You must accept the Terms & Conditions and Data Privacy consent to use Abix Money Tracker.',
+    'You must accept the Terms & Conditions and Data Privacy consent to use Lumi Money Tracker.',
     null,'OK',null,true
   );
 }
@@ -564,4 +564,6 @@ function obSelectUse(val){
     if(ico) ico.style.color = sel ? '#3D7EFF' : '#64748B';
   });
 }
+
+
 

@@ -1,4 +1,4 @@
-// ===== PATCH NOTES =====
+﻿// ===== PATCH NOTES =====
 const PATCH_NOTES_VERSION='1.0';
 const PATCH_NOTES_KEY='finflow_patch_seen';
 
@@ -7,7 +7,7 @@ const PATCH_NOTES=[
     version:'1.0',
     date:'2026',
     emoji:'\u{1F4B0}',
-    title:'Welcome to Abix Money Tracker',
+    title:'Welcome to Lumi Money Tracker',
     highlights:[
       {
         icon:'\u2705',
@@ -80,7 +80,7 @@ function openPatchNotes(){
   });
 
   html+=`<div style="text-align:center;padding:12px 0;font-size:11px;color:var(--text3)">
-    All your data is stored safely on your device. 🔒<br>Thank you for using Abix!
+    All your data is stored safely on your device. 🔒<br>Thank you for using Lumi!
   </div>`;
 
   content.innerHTML=html;
@@ -244,3 +244,4 @@ function _toggleBalAlert(id){
   const chev = wrap.querySelector('.py-bal-chevron');
   if(chev) chev.style.transform = isOpen ? '' : 'rotate(180deg)';
 }
+
